@@ -24,6 +24,12 @@ object Logic {
     "Default"  -> aturanStandar
   )
 
+  private val bobotUrgensi: Map[StatusKesegaran, Int] = Map(
+    Kritis -> 1,
+    Cukup  -> 2,
+    Segar  -> 3
+  )
+
   // Perhitungan Umur dan Status
   def hitungSisaUmur(tanggalPanen: LocalDate, umurSimpan: Int, hariIni: LocalDate): Int = {
     val selisih = ChronoUnit.DAYS.between(tanggalPanen, hariIni).toInt
@@ -31,8 +37,10 @@ object Logic {
     if (sisa < 0) 0 else sisa
   }
 
-  def tentukanStatus(sisaUmur: Int): StatusKesegaran =
-    aturanStandar(sisaUmur)
+  def tentukanStatus(sisaUmur: Int, namaKomoditas: String = "Default"): StatusKesegaran = {
+    val aturanTerpilih = aturanStatusMap.getOrElse(namaKomoditas, aturanStandar)
+    aturanTerpilih(sisaUmur)
+  }
 
   // Batch Panen
   def buatBatch(idBatch: Int, panen: Panen, umurSimpan: Int, hariIni: LocalDate, sudahDikirim: Boolean = false): Batch = {
@@ -57,17 +65,15 @@ object Logic {
   }
 
   // Prioritas
-  def urutkanPrioritas(batches: List[Batch]): List[Batch] = {
-    val bobotUrgensi = Map(Kritis -> 1, Cukup -> 2, Segar -> 3)
+  def urutkanPrioritas(batches: List[Batch]): List[Batch] =
     batches
       .filter(b => !b.sudahDikirim)
       .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
-  }
 
   def ambilPrioritasUtama(batches: List[Batch], jumlah: Int): List[Batch] =
     batches
       .filter(b => !b.sudahDikirim)
-      .sortBy(b => b.sisaUmurHari)
+      .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
       .take(jumlah)
 
   def filterBatchKritis(batches: List[Batch]): List[Batch] =

@@ -89,7 +89,7 @@ Berikut merupakan implementasi konsep Pemrograman Fungsional yang diterapkan dal
 | **First-Class Function** | Menyimpan fungsi ke dalam nilai atau variabel, seperti `val aturanStandar: Int => StatusKesegaran = ...`, kemudian memasukkannya ke dalam Map melalui `aturanStatusMap`. |
 | **Lambda Expression (2+)** | Menggunakan ekspresi lambda pada operasi koleksi, seperti `filter(b => !b.sudahDikirim)` dan `map((status, daftar) => ...)`. |
 | **Higher-Order Function** | Fungsi `prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A)` yang menerima fungsi lain sebagai parameter. |
-| **Function Composition** | Menggunakan `.andThen` pada `fungsiHitung.andThen(aturanTerpilih)` untuk menggabungkan fungsi. |
+| **Function Composition** | Menggunakan `.andThen` pada `fungsiHitungSisa.andThen(aturanTerpilih)` untuk menggabungkan fungsi. |
 | **Function Chaining** | Rangkaian operasi pada `ambilPrioritasUtama`, seperti `.filter(...).sortBy(...).take(jumlah)`. |
 | **Operasi Koleksi** | Menggunakan `.map`, `.filter`, `.groupBy`, `.partition`, dan `.foldLeft` pada Service dan Logic. |
 | **Rekursi** | Menggunakan fungsi `@tailrec telusuriRiwayat(...)` dan `cariBatchTertua(...)` untuk melakukan pencarian data secara rekursif. |
@@ -111,7 +111,6 @@ FreshTrack/
 │   │   ├── komoditas.png
 │   │   ├── logo.png
 │   │   ├── prioritas.png
-│   │   ├── prioritas_pengiriman.png
 │   │   └── riwayat.png
 │   ├── index.html
 │   └── script.js
@@ -130,7 +129,7 @@ FreshTrack/
 │   │   │       └── Routes.scala
 │   │   └── test/
 │   │       └── scala/
-│   │           └── LogicTest.scala
+│   │           └── Logic.test.scala
 │   └── project.scala
 │
 └── database.sql
@@ -146,7 +145,7 @@ FreshTrack/
 - **Logic.scala**: Berisi pure functions dan logika bisnis utama.
 - **Service.scala**: Menjembatani Routes dengan Logic dan Database.
 - **Routes.scala**: Mengelola endpoint API menggunakan Cask.
-- **LogicTest.scala**: Berisi unit test untuk menguji logika fungsional.
+- **Logic.test.scala**: Berisi unit test untuk menguji logika fungsional.
 - **application.conf**: Menyimpan konfigurasi aplikasi dan koneksi database.
 - **project.scala**: Menyimpan konfigurasi Scala CLI, seperti versi Scala dan dependensi proyek.
 - **database.sql**: Berisi skema database dan data awal.
@@ -167,9 +166,9 @@ Pastikan perangkat lunak berikut telah terinstal:
 ### 2. Setup Database PostgreSQL
 
 1. Buka PostgreSQL melalui pgAdmin atau aplikasi database lainnya.
-2. Buat database baru dengan nama `DBFRESHTRACK`.
+2. Buat database baru dengan nama `FreshTrack`.
 3. Buka file `database.sql`.
-4. Jalankan seluruh query SQL di dalam file tersebut pada database `DBFRESHTRACK`.
+4. Jalankan seluruh query SQL di dalam file tersebut pada database `FreshTrack`.
 5. Buka file konfigurasi:
 
    ```text
@@ -190,7 +189,7 @@ Pastikan perangkat lunak berikut telah terinstal:
 3. Jalankan server menggunakan Scala CLI:
 
    ```bash
-   scala run src/main/scala
+   scala-cli run .
    ```
 
 4. Tunggu hingga proses kompilasi dan server selesai dijalankan.
@@ -220,7 +219,7 @@ FreshTrack menyediakan unit testing menggunakan **MUnit** untuk memastikan logik
 Untuk menjalankan seluruh unit test, buka terminal pada direktori `backend`, kemudian jalankan:
 
 ```bash
-scala test src/test/scala
+scala-cli test .
 ```
 
 Perintah tersebut akan menjalankan seluruh pengujian yang terdapat pada direktori:

@@ -31,9 +31,10 @@ object Service {
   // Panen
   def tambahPanenBaru(komoditasId: Int, lahan: String, berat: Double, tanggal: LocalDate): Unit = {
     val komoditasOpt = Database.ambilSemuaKomoditas().find(_.id == komoditasId)
+    val namaKomoditas = komoditasOpt.map(_.nama).getOrElse("Default")
     val umurSimpan = komoditasOpt.map(_.umurSimpanHari).getOrElse(7)
     val sisa = Logic.hitungSisaUmur(tanggal, umurSimpan, LocalDate.now())
-    val status = Logic.tentukanStatus(sisa)
+    val status = Logic.tentukanStatus(sisa, namaKomoditas)
     Database.simpanPanenDanBatch(komoditasId, lahan, berat, tanggal, sisa, status)
   }
 
@@ -100,18 +101,19 @@ object Service {
     val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
     val terurut = Logic.urutkanPrioritas(semuaBatch)
     val listJson = Logic.prosesSemuaBatch(terurut) { b =>
-      val p = mapPanen(b.idPanen)
-      ujson.Obj(
-        "idBatch" -> b.id,
-        "idPanen" -> p.id,
-        "komoditas" -> p.komoditas,
-        "lahan" -> p.lahan,
-        "berat" -> p.beratKg,
-        "tanggalPanen" -> p.tanggalPanen.toString,
-        "sisaUmur" -> b.sisaUmurHari,
-        "status" -> b.status.toString
-      )
-    }
+      mapPanen.get(b.idPanen).map { p =>
+        ujson.Obj(
+          "idBatch" -> b.id,
+          "idPanen" -> p.id,
+          "komoditas" -> p.komoditas,
+          "lahan" -> p.lahan,
+          "berat" -> p.beratKg,
+          "tanggalPanen" -> p.tanggalPanen.toString,
+          "sisaUmur" -> b.sisaUmurHari,
+          "status" -> b.status.toString
+        )
+      }
+    }.flatten
     ujson.Arr.from(listJson)
   }
 
@@ -125,7 +127,7 @@ object Service {
           val panenOpt = mapPanen.get(validBatch.idPanen)
           val statusKirim = panenOpt.map { p =>
             val sisa = Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, tanggalKirim)
-            Logic.tentukanStatus(sisa).toString
+            Logic.tentukanStatus(sisa, p.komoditas).toString
           }.getOrElse(validBatch.status.toString)
 
           val berhasil = Database.catatPengiriman(validBatch.id, tanggalKirim, tujuan, statusKirim)
@@ -145,7 +147,7 @@ object Service {
       mapBatch.get(kirim.idBatch).flatMap { b =>
         mapPanen.get(b.idPanen).map { p =>
           val sisaKirim = Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, kirim.tanggalKirim)
-          val statusAktif = StatusKesegaran.values.find(_.toString.equalsIgnoreCase(kirim.statusKirim)).getOrElse(Logic.tentukanStatus(sisaKirim))
+          val statusAktif = StatusKesegaran.values.find(_.toString.equalsIgnoreCase(kirim.statusKirim)).getOrElse(Logic.tentukanStatus(sisaKirim, p.komoditas))
           
           val cocokStatus = filterStatus match {
             case None | Some("") => true

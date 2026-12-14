@@ -1,8 +1,29 @@
 package freshtrack
 
 import java.time.LocalDate
+import java.time.format.DateTimeParseException
+import scala.util.{Failure, Success, Try}
 
 object Routes extends cask.Routes {
+
+  private val jsonHeaders = Seq("Content-Type" -> "application/json")
+
+  private def jsonResponse(body: ujson.Value, statusCode: Int = 200): cask.Response[String] =
+    cask.Response(body.render(), statusCode = statusCode, headers = jsonHeaders)
+
+  private def handleRequest(block: => ujson.Value): cask.Response[String] =
+    Try(block) match {
+      case Success(res) => jsonResponse(res)
+      case Failure(e: DateTimeParseException) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> s"Format tanggal tidak valid: ${e.getParsedString}"), statusCode = 400)
+      case Failure(e: IllegalArgumentException) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> e.getMessage), statusCode = 400)
+      case Failure(e) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> s"Error Server: ${e.getMessage}"), statusCode = 500)
+    }
+
+  private def parseTanggal(raw: String): LocalDate =
+    if raw.trim.nonEmpty then LocalDate.parse(raw.trim) else LocalDate.now()
 
   // Root Redirect
   @cask.get("/")
@@ -10,94 +31,102 @@ object Routes extends cask.Routes {
 
   // Dashboard
   @cask.get("/api/dashboard")
-  def getDashboard() = {
-    val res = Service.getDataDashboard()
-    cask.Response(res.render(), headers = Seq("Content-Type" -> "application/json"))
+  def getDashboard() = handleRequest {
+    Service.getDataDashboard()
   }
 
   // Komoditas
   @cask.get("/api/komoditas")
-  def getKomoditas() = {
+  def getKomoditas() = handleRequest {
     val list = Service.ambilKomoditas()
     val jsonArr = list.map { k =>
       ujson.Obj("id" -> k.id, "nama" -> k.nama, "umur" -> k.umurSimpanHari)
     }
-    cask.Response(ujson.Arr.from(jsonArr).render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Arr.from(jsonArr)
   }
 
   @cask.postJson("/api/komoditas")
-  def postKomoditas(nama: String, umur: Int) = {
+  def postKomoditas(nama: String, umur: Int) = handleRequest {
+    require(nama.trim.nonEmpty, "Nama komoditas tidak boleh kosong.")
+    require(umur > 0, "Umur simpan harus lebih dari 0 hari.")
     Service.tambahKomoditas(nama, umur)
-    cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Obj("status" -> "sukses")
   }
 
   @cask.postJson("/api/komoditas/update")
-  def updateKomoditas(id: Int, nama: String, umur: Int) = {
+  def updateKomoditas(id: Int, nama: String, umur: Int) = handleRequest {
+    require(nama.trim.nonEmpty, "Nama komoditas tidak boleh kosong.")
+    require(umur > 0, "Umur simpan harus lebih dari 0 hari.")
     Service.updateKomoditas(id, nama, umur)
-    cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Obj("status" -> "sukses")
   }
 
   @cask.post("/api/komoditas/delete/:id")
-  def deleteKomoditas(id: Int) = {
+  def deleteKomoditas(id: Int) = handleRequest {
     Service.hapusKomoditas(id)
-    cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Obj("status" -> "sukses")
   }
 
   // Panen
   @cask.postJson("/api/panen")
-  def postPanen(komoditasId: Int, lahan: String, berat: Double, tanggal: String) = {
-    val tgl = if tanggal.nonEmpty then LocalDate.parse(tanggal) else LocalDate.now()
+  def postPanen(komoditasId: Int, lahan: String, berat: Double, tanggal: String) = handleRequest {
+    require(lahan.trim.nonEmpty, "Nama lahan tidak boleh kosong.")
+    require(berat > 0, "Berat panen harus lebih dari 0 Kg.")
+    val tgl = parseTanggal(tanggal)
     Service.tambahPanenBaru(komoditasId, lahan, berat, tgl)
-    cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Obj("status" -> "sukses")
   }
 
   @cask.postJson("/api/panen/update")
-  def updatePanen(idPanen: Int, lahan: String, berat: Double, tanggal: String) = {
-    val tgl = if tanggal.nonEmpty then LocalDate.parse(tanggal) else LocalDate.now()
+  def updatePanen(idPanen: Int, lahan: String, berat: Double, tanggal: String) = handleRequest {
+    require(lahan.trim.nonEmpty, "Nama lahan tidak boleh kosong.")
+    require(berat > 0, "Berat panen harus lebih dari 0 Kg.")
+    val tgl = parseTanggal(tanggal)
     Service.updatePanen(idPanen, lahan, berat, tgl)
-    cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Obj("status" -> "sukses")
   }
 
   @cask.post("/api/panen/delete/:id")
-  def deletePanen(id: Int) = {
+  def deletePanen(id: Int) = handleRequest {
     Service.hapusPanen(id)
-    cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
+    ujson.Obj("status" -> "sukses")
   }
 
   // Prioritas
   @cask.get("/api/prioritas")
-  def getPrioritas() = {
-    val jsonArr = Service.getDaftarPrioritas()
-    cask.Response(jsonArr.render(), headers = Seq("Content-Type" -> "application/json"))
+  def getPrioritas() = handleRequest {
+    Service.getDaftarPrioritas()
   }
 
   // Pengiriman
   @cask.postJson("/api/kirim")
-  def postKirim(idBatch: Int, tujuan: String, tanggalKirim: String) = {
-    try {
-      val tgl = if tanggalKirim.nonEmpty then LocalDate.parse(tanggalKirim) else LocalDate.now()
-      Service.eksekusiPengiriman(idBatch, tujuan, tgl) match {
-        case Right(_) =>
-          cask.Response(ujson.Obj("status" -> "sukses").render(), headers = Seq("Content-Type" -> "application/json"))
-        case Left(pesan) =>
-          cask.Response(ujson.Obj("status" -> "gagal", "pesan" -> pesan).render(), statusCode = 400, headers = Seq("Content-Type" -> "application/json"))
-      }
-    } catch {
-      case e: Exception =>
-        cask.Response(ujson.Obj("status" -> "gagal", "pesan" -> s"Error Database: ${e.getMessage}").render(), statusCode = 500, headers = Seq("Content-Type" -> "application/json"))
+  def postKirim(idBatch: Int, tujuan: String, tanggalKirim: String) =
+    Try {
+      require(tujuan.trim.nonEmpty, "Tujuan pengiriman tidak boleh kosong.")
+      val tgl = parseTanggal(tanggalKirim)
+      Service.eksekusiPengiriman(idBatch, tujuan, tgl)
+    } match {
+      case Success(Right(_)) =>
+        jsonResponse(ujson.Obj("status" -> "sukses"))
+      case Success(Left(pesan)) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> pesan), statusCode = 400)
+      case Failure(e: DateTimeParseException) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> s"Format tanggal tidak valid: ${e.getParsedString}"), statusCode = 400)
+      case Failure(e: IllegalArgumentException) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> e.getMessage), statusCode = 400)
+      case Failure(e) =>
+        jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> s"Error Database: ${e.getMessage}"), statusCode = 500)
     }
-  }
 
   // Riwayat
   @cask.get("/api/riwayat")
-  def getRiwayat(bulan: Option[Int] = None, status: Option[String] = None, tujuan: Option[String] = None) = {
-    val res = Service.getRiwayatDanRekap(bulan, status, tujuan)
-    cask.Response(res.render(), headers = Seq("Content-Type" -> "application/json"))
+  def getRiwayat(bulan: Option[Int] = None, status: Option[String] = None, tujuan: Option[String] = None) = handleRequest {
+    Service.getRiwayatDanRekap(bulan, status, tujuan)
   }
 
   // Static File
   @cask.staticFiles("/public")
   def staticFileRoutes() = new java.io.File("../frontend").getCanonicalPath()
-  
+
   initialize()
 }
