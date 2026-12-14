@@ -130,7 +130,7 @@ FreshTrack/
 │   │   └── test/
 │   │       └── scala/
 │   │           └── Logic.test.scala
-│   └── project.scala
+│   └── Project.scala
 │
 └── database.sql
 ```
@@ -147,7 +147,7 @@ FreshTrack/
 - **Routes.scala**: Mengelola endpoint API menggunakan Cask.
 - **Logic.test.scala**: Berisi unit test untuk menguji logika fungsional.
 - **application.conf**: Menyimpan konfigurasi aplikasi dan koneksi database.
-- **project.scala**: Menyimpan konfigurasi Scala CLI, seperti versi Scala dan dependensi proyek.
+- **Project.scala**: Menyimpan konfigurasi Scala CLI, seperti versi Scala dan dependensi proyek.
 - **database.sql**: Berisi skema database dan data awal.
 
 ---
