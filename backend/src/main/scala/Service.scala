@@ -270,7 +270,7 @@ object Service {
   ): ujson.Obj = {
     val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
     val mapBatch = semuaBatch.map(b => b.id -> b).toMap
-    val hasilTelusur = Logic.telusuriRiwayat(Database.ambilSemuaPengiriman(), filterBulan)
+    val hasilTelusur = Logic.telusuriRiwayat(Database.ambilSemuaPengiriman(), filterBulan, filterTujuan)
 
     val riwayatTerfilter = hasilTelusur.flatMap { kirim =>
       for {
@@ -279,7 +279,7 @@ object Service {
         sisaKirim = Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, kirim.tanggalKirim)
         stat = StatusKesegaran.values.find(_.toString.equalsIgnoreCase(kirim.statusKirim))
           .getOrElse(Logic.tentukanStatus(sisaKirim, p.umurSimpanHari))
-        if Logic.cocokFilterRiwayat(kirim, p, stat, filterStatus, filterTujuan, filterLahanId)
+        if Logic.cocokFilterRiwayat(p, stat, filterStatus, filterLahanId)
       } yield (kirim, b, p, stat)
     }
 

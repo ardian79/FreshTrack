@@ -97,6 +97,7 @@ class LogicTest extends FunSuite {
 
     assertEquals(Logic.telusuriRiwayat(daftarKirim, None).map(_.id), List(1, 2, 3))
     assertEquals(Logic.telusuriRiwayat(daftarKirim, Some(11)).map(_.id), List(2, 3))
+    assertEquals(Logic.telusuriRiwayat(daftarKirim, Some(11), Some(" b")).map(_.id), List(2))
 
     val batches = List(
       Batch(1, 1, 4, Segar, sudahDikirim = false),
@@ -143,14 +144,12 @@ class LogicTest extends FunSuite {
     assertEquals(Logic.filterPanenByLahan(daftar, Some(1)).map(_.id), List(1, 3))
   }
 
-  test("cocokFilterRiwayat menyaring status, pencarian tujuan, dan lahan secara murni") {
+  test("cocokFilterRiwayat menyaring status dan lahan secara murni") {
     val panen = Panen(1, 1, "Tomat", 7, "Lahan A", 20.0, hariIni, Some(1), Some(2), "Budi")
-    val kirim = Pengiriman(1, 1, hariIni, "Surabaya", "Cukup")
 
-    assert(Logic.cocokFilterRiwayat(kirim, panen, Cukup, Some("cukup"), Some("sura"), Some(1)))
-    assert(!Logic.cocokFilterRiwayat(kirim, panen, Cukup, Some("Segar"), None, None))
-    assert(!Logic.cocokFilterRiwayat(kirim, panen, Cukup, None, Some("Malang"), None))
-    assert(!Logic.cocokFilterRiwayat(kirim, panen, Cukup, None, None, Some(2)))
+    assert(Logic.cocokFilterRiwayat(panen, Cukup, Some("cukup"), Some(1)))
+    assert(!Logic.cocokFilterRiwayat(panen, Cukup, Some("Segar"), None))
+    assert(!Logic.cocokFilterRiwayat(panen, Cukup, None, Some(2)))
   }
 
   test("Auth verifyPassword, buatToken, dan ekstrakDanVerifikasi") {

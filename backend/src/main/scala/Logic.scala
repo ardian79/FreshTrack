@@ -107,17 +107,16 @@ object Logic {
   def telusuriRiwayat(
       daftarPengiriman: List[Pengiriman],
       filterBulan: Option[Int],
+      filterTujuan: Option[String] = None,
       akumulator: List[Pengiriman] = Nil
   ): List[Pengiriman] =
     daftarPengiriman match {
       case Nil => akumulator.reverse
       case head :: tail =>
-        val cocok = filterBulan match {
-          case None        => true
-          case Some(bulan) => head.tanggalKirim.getMonthValue == bulan
-        }
-        if cocok then telusuriRiwayat(tail, filterBulan, head :: akumulator)
-        else telusuriRiwayat(tail, filterBulan, akumulator)
+        val cocokBulan = filterBulan.forall(bulan => head.tanggalKirim.getMonthValue == bulan)
+        val cocokTujuan = filterTujuan.forall(tj => tj.trim.isEmpty || head.tujuan.toLowerCase.contains(tj.trim.toLowerCase))
+        if cocokBulan && cocokTujuan then telusuriRiwayat(tail, filterBulan, filterTujuan, head :: akumulator)
+        else telusuriRiwayat(tail, filterBulan, filterTujuan, akumulator)
     }
 
   // Pure Function - Tail Rekursi
@@ -172,14 +171,11 @@ object Logic {
 
   // Pure Function
   def cocokFilterRiwayat(
-      kirim: Pengiriman,
       panen: Panen,
       status: StatusKesegaran,
       filterStatus: Option[String],
-      filterTujuan: Option[String],
       filterLahanId: Option[Int]
   ): Boolean =
     filterStatus.forall(st => st.isEmpty || status.toString.equalsIgnoreCase(st.trim)) &&
-      filterTujuan.forall(tj => tj.isEmpty || kirim.tujuan.toLowerCase.contains(tj.trim.toLowerCase)) &&
       filterLahanId.forall(lid => panen.lahanId.contains(lid))
 }
