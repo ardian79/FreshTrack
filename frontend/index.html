@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FreshTrack</title>
   <meta name="description" content="Sistem Manajemen Inventaris dan Prioritas Distribusi Hasil Panen">
-  <link rel="icon" type="image/png" href="./images/logo.png">
+  <link rel="icon" type="image/png" href="./images/logo-hijau.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,7 +32,7 @@
         <img src="./images/login-farm.jpg" alt="Aktivitas pertanian FreshTrack" class="absolute inset-0 w-full h-full object-cover" onerror="this.onerror=null;this.src='./images/banner-farm.jpg'">
         <div class="absolute inset-0 bg-gradient-to-t from-emerald-950/90 via-slate-900/45 to-slate-900/35"></div>
         <div class="relative z-10 flex items-center gap-2.5">
-          <img src="./images/logo.png" alt="Logo FreshTrack" class="h-8 w-8 object-contain shrink-0" onerror="this.src='https://placehold.co/40x40/059669/FFF?text=FT'">
+          <img src="./images/logo-putih.png" alt="Logo FreshTrack" class="h-8 w-8 object-contain shrink-0" onerror="this.src='https://placehold.co/40x40/059669/FFF?text=FT'">
           <span class="text-lg leading-none font-bold tracking-tight text-white translate-y-[1px]">FreshTrack</span>
         </div>
         <div class="relative z-10 max-w-xs">
@@ -49,12 +49,12 @@
         <form id="form-login" class="space-y-4">
           <div>
             <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
-            <input type="text" id="login-username" autocomplete="username" placeholder="Masukkan username" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+            <input type="text" id="login-username" autocomplete="username" placeholder="Masukkan username" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
           </div>
           <div>
             <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
             <div class="relative">
-              <input type="password" id="login-password" autocomplete="current-password" placeholder="Masukkan kata sandi" class="w-full bg-white border border-slate-300 rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+              <input type="password" id="login-password" autocomplete="current-password" placeholder="Masukkan kata sandi" class="w-full bg-white border border-emerald-200/90 rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
               <button type="button" id="btn-toggle-pw" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer" aria-label="Tampilkan kata sandi">
                 <svg id="icon-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                 <svg id="icon-eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
@@ -71,68 +71,68 @@
   <!-- Aplikasi Utama (Muncul Setelah Login) -->
   <div id="app-shell" class="hidden h-screen w-full flex overflow-hidden">
 
-    <aside class="w-60 bg-white border-r border-slate-200/80 flex-col justify-between hidden md:flex z-20 shrink-0">
+    <aside class="w-60 bg-emerald-900 border-r border-emerald-800 flex-col justify-between hidden md:flex z-20 shrink-0">
       <div class="overflow-y-auto">
-        <div class="h-16 flex items-center px-5 border-b border-slate-200/70">
-          <img src="./images/logo.png" alt="Logo FreshTrack" class="h-7 w-7 mr-2.5 object-contain shrink-0" onerror="this.src='https://placehold.co/40x40/059669/FFF?text=FT'">
-          <span class="text-lg leading-none font-bold text-slate-900 tracking-tight translate-y-[1px]">Fresh<span class="text-emerald-700">Track</span></span>
+        <div class="h-16 flex items-center px-5 border-b border-emerald-800/80">
+          <img src="./images/logo-putih.png" alt="Logo FreshTrack" class="h-7 w-7 mr-2.5 object-contain shrink-0" onerror="this.src='https://placehold.co/40x40/059669/FFF?text=FT'">
+          <span class="text-lg leading-none font-bold text-white tracking-tight translate-y-[1px]">Fresh<span class="text-emerald-300">Track</span></span>
         </div>
         <nav class="p-3 space-y-0.5 mt-1" aria-label="Menu Utama">
-          <p class="px-3 pt-2 pb-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Menu Utama</p>
-          <button id="btn-dashboard" data-roles="AdminGudang" onclick="showPage('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-emerald-800 bg-emerald-50/90 font-semibold" aria-label="Buka Dashboard">
+          <p class="px-3 pt-2 pb-1.5 text-[11px] font-semibold text-emerald-300/75 uppercase tracking-wider">Menu Utama</p>
+          <button id="btn-dashboard" data-roles="AdminGudang" onclick="showPage('dashboard')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 bg-white text-emerald-900 font-semibold shadow-sm" aria-label="Buka Dashboard">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
             Dashboard
           </button>
-          <button id="btn-input" data-roles="AdminGudang,PetugasLapangan" onclick="showPage('input')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Input Panen">
+          <button id="btn-input" data-roles="AdminGudang,PetugasLapangan" onclick="showPage('input')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Input Panen">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16m8-8H4"/></svg>
             Input Panen
           </button>
-          <button id="btn-panen-saya" data-roles="PetugasLapangan" onclick="showPage('panen-saya')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Panen Saya">
+          <button id="btn-panen-saya" data-roles="PetugasLapangan" onclick="showPage('panen-saya')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Panen Saya">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
             Panen Saya
           </button>
-          <button id="btn-prioritas" data-roles="AdminGudang" onclick="showPage('prioritas')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Prioritas Distribusi">
+          <button id="btn-prioritas" data-roles="AdminGudang" onclick="showPage('prioritas')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Prioritas Distribusi">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/></svg>
             Prioritas Distribusi
           </button>
-          <button id="btn-riwayat" data-roles="AdminGudang" onclick="showPage('riwayat')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Riwayat Distribusi">
+          <button id="btn-riwayat" data-roles="AdminGudang" onclick="showPage('riwayat')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Riwayat Distribusi">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
             Riwayat Distribusi
           </button>
-          <p data-roles="AdminGudang" class="px-3 pt-5 pb-1.5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Pengaturan</p>
-          <button id="btn-komoditas" data-roles="AdminGudang" onclick="showPage('komoditas')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Master Komoditas">
+          <p data-roles="AdminGudang" class="px-3 pt-5 pb-1.5 text-[11px] font-semibold text-emerald-300/75 uppercase tracking-wider">Pengaturan</p>
+          <button id="btn-komoditas" data-roles="AdminGudang" onclick="showPage('komoditas')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Master Komoditas">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
             Master Komoditas
           </button>
-          <button id="btn-lahan" data-roles="AdminGudang" onclick="showPage('lahan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Master Lahan">
+          <button id="btn-lahan" data-roles="AdminGudang" onclick="showPage('lahan')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Master Lahan">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             Master Lahan
           </button>
-          <button id="btn-users" data-roles="AdminGudang" onclick="showPage('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:bg-slate-100/80 hover:text-slate-900" aria-label="Buka Kelola Petugas">
+          <button id="btn-users" data-roles="AdminGudang" onclick="showPage('users')" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 text-white hover:bg-emerald-800/80" aria-label="Buka Kelola Petugas">
             <svg class="w-[18px] h-[18px] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
             Kelola Petugas
           </button>
         </nav>
       </div>
-      <div class="p-3.5 border-t border-slate-200/70">
+      <div class="p-3.5 border-t border-emerald-800/80 bg-emerald-950/30">
         <div class="flex items-center justify-between gap-2 px-1.5 py-1">
           <div class="flex items-center min-w-0">
-            <div class="w-9 h-9 rounded-full bg-slate-200 text-white flex items-end justify-center overflow-hidden shrink-0 ring-1 ring-slate-300/70" aria-hidden="true">
+            <div class="w-9 h-9 rounded-full bg-emerald-800 text-emerald-100 flex items-end justify-center overflow-hidden shrink-0 ring-1 ring-emerald-700" aria-hidden="true">
               <svg class="w-7 h-7 translate-y-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 12c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm0 2c-3.34 0-10 1.68-10 5v3h20v-3c0-3.32-6.66-5-10-5z"/></svg>
             </div>
             <div class="ml-2.5 min-w-0">
-              <p id="user-name" class="text-sm font-semibold text-slate-800 truncate">-</p>
-              <p id="user-role" class="text-xs text-slate-500 truncate">-</p>
+              <p id="user-name" class="text-sm font-semibold text-white truncate">-</p>
+              <p id="user-role" class="text-xs text-emerald-200/80 truncate">-</p>
             </div>
           </div>
-          <button type="button" onclick="logout()" title="Keluar dari akun" aria-label="Keluar dari akun" class="w-8 h-8 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
+          <button type="button" onclick="logout()" title="Keluar dari akun" aria-label="Keluar dari akun" class="w-8 h-8 rounded-lg text-emerald-200/80 hover:text-white hover:bg-emerald-800 flex items-center justify-center transition-colors shrink-0 cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
           </button>
         </div>
       </div>
     </aside>
 
-    <main class="flex-1 flex flex-col h-full overflow-y-auto relative pb-24 md:pb-8" role="main">
+    <main class="flex-1 flex flex-col h-full overflow-y-auto relative pb-24 md:pb-8 bg-emerald-50/35" role="main">
       <div class="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6 pb-28 md:pb-8">
 
         <!-- Dashboard (AdminGudang) -->
@@ -147,7 +147,7 @@
             </div>
           </div>
 
-          <div id="box-early-warning" class="hidden bg-red-50 border border-red-200 border-l-4 border-l-red-600 px-4 py-3.5 rounded-xl flex items-center justify-between gap-3" role="alert">
+          <div id="box-early-warning" class="hidden bg-red-50 border border-red-200 px-4 py-3.5 rounded-xl flex items-center justify-between gap-3" role="alert">
             <div class="flex items-center gap-3 min-w-0">
               <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
               <p class="text-sm font-medium text-red-900" id="warning-kritis"></p>
@@ -205,7 +205,7 @@
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
               <h3 class="text-sm font-semibold text-slate-900 mb-4">Proporsi Kesegaran</h3>
               <div class="h-60 relative flex items-center justify-center">
-                <div class="relative w-52 h-52" role="img" aria-label="Grafik donat proporsi kesegaran"><canvas id="chartKesegaran"></canvas></div>
+                <div class="relative w-full max-w-[280px] h-56" role="img" aria-label="Grafik donat proporsi kesegaran"><canvas id="chartKesegaran"></canvas></div>
               </div>
             </div>
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5">
@@ -224,7 +224,7 @@
             <div class="overflow-x-auto">
               <table class="w-full whitespace-nowrap text-sm text-center">
                 <caption class="sr-only">Tiga prioritas pengiriman hasil panen teratas</caption>
-                <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                   <tr><th scope="col" class="px-5 py-3.5 text-left">Komoditas</th><th scope="col" class="px-5 py-3.5 text-center">Asal Lahan</th><th scope="col" class="px-5 py-3.5 text-center">Berat</th><th scope="col" class="px-5 py-3.5 text-center">Sisa Waktu</th><th scope="col" class="px-5 py-3.5 text-center">Status</th></tr>
                 </thead>
                 <tbody id="tabel-dash-prioritas" class="divide-y divide-slate-100"></tbody>
@@ -236,15 +236,15 @@
         <!-- Input Panen (AdminGudang & PetugasLapangan) -->
         <div id="page-input" class="page hidden max-w-2xl mx-auto">
           <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <div class="px-6 py-5 border-b border-slate-200/80 bg-slate-50/70">
-              <h2 class="text-xl font-bold text-slate-900 tracking-tight">Input Data Panen</h2>
-              <p class="text-sm text-slate-500 mt-0.5">Catat hasil panen yang baru masuk ke gudang.</p>
+            <div class="px-6 py-5 border-b border-emerald-700 bg-emerald-800">
+              <h2 class="text-xl font-bold text-white tracking-tight">Input Data Panen</h2>
+              <p class="text-sm text-emerald-100/90 mt-0.5">Catat hasil panen yang baru masuk ke gudang.</p>
             </div>
             <form id="form-panen" class="p-6 space-y-5">
               <div>
                 <label for="komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Komoditas</label>
                 <div class="relative" id="dd-komoditas-container">
-                  <button type="button" onclick="toggleDropdown('dd-komoditas')" class="w-full flex justify-between items-center bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-700 hover:border-slate-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false" aria-label="Pilih Komoditas">
+                  <button type="button" onclick="toggleDropdown('dd-komoditas')" class="w-full flex justify-between items-center bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-700 hover:border-emerald-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false" aria-label="Pilih Komoditas">
                     <span id="dd-komoditas-text" class="text-slate-500">-- Pilih Komoditas --</span>
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                   </button>
@@ -255,7 +255,7 @@
               <div>
                 <label for="lahan-id" class="block text-xs font-medium text-slate-600 mb-1.5">Asal Lahan</label>
                 <div class="relative" id="dd-lahan-container">
-                  <button type="button" onclick="toggleDropdown('dd-lahan')" class="w-full flex justify-between items-center bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-700 hover:border-slate-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false" aria-label="Pilih Asal Lahan">
+                  <button type="button" onclick="toggleDropdown('dd-lahan')" class="w-full flex justify-between items-center bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-700 hover:border-emerald-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false" aria-label="Pilih Asal Lahan">
                     <span id="dd-lahan-text" class="text-slate-500">-- Pilih Lahan --</span>
                     <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                   </button>
@@ -266,11 +266,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label for="berat" class="block text-xs font-medium text-slate-600 mb-1.5">Berat (Kg)</label>
-                  <input type="number" step="0.1" min="0.1" id="berat" placeholder="0.0" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+                  <input type="number" step="0.1" min="0.1" id="berat" placeholder="0.0" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                 </div>
                 <div>
                   <label for="tanggal-panen" class="block text-xs font-medium text-slate-600 mb-1.5">Tanggal Panen</label>
-                  <input type="date" id="tanggal-panen" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+                  <input type="date" id="tanggal-panen" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                 </div>
               </div>
               <div class="pt-2">
@@ -291,7 +291,7 @@
             <div class="overflow-x-auto">
               <table class="w-full whitespace-nowrap text-sm text-center">
                 <caption class="sr-only">Daftar hasil panen milik petugas yang sedang login</caption>
-                <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                   <tr><th scope="col" class="px-5 py-3.5 text-left">Komoditas</th><th scope="col" class="px-5 py-3.5 text-center">Lahan</th><th scope="col" class="px-5 py-3.5 text-center">Berat</th><th scope="col" class="px-5 py-3.5 text-center">Tanggal Panen</th><th scope="col" class="px-5 py-3.5 text-center">Status</th><th scope="col" class="px-5 py-3.5 text-center">Aksi</th></tr>
                 </thead>
                 <tbody id="tabel-panen-saya" class="divide-y divide-slate-100"></tbody>
@@ -308,7 +308,7 @@
               <p class="text-sm text-slate-500 mt-0.5">Batch diurutkan otomatis berdasarkan urgensi kesegaran.</p>
             </div>
             <div class="relative w-full sm:w-52" id="dd-prioritas-lahan-container">
-              <button type="button" onclick="toggleDropdown('dd-prioritas-lahan')" class="w-full h-10 flex justify-between items-center bg-white border border-slate-300 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-slate-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter asal lahan">
+              <button type="button" onclick="toggleDropdown('dd-prioritas-lahan')" class="w-full h-10 flex justify-between items-center bg-white border border-emerald-200/90 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-emerald-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false" aria-label="Filter asal lahan">
                 <span id="dd-prioritas-lahan-text">Semua Lahan</span>
                 <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
               </button>
@@ -320,7 +320,7 @@
             <div class="overflow-x-auto">
               <table class="w-full whitespace-nowrap text-sm text-center">
                 <caption class="sr-only">Daftar antrean distribusi hasil panen berdasarkan urgensi</caption>
-                <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                   <tr><th scope="col" class="px-5 py-3.5 text-left">Komoditas</th><th scope="col" class="px-5 py-3.5 text-center">Lahan</th><th scope="col" class="px-5 py-3.5 text-center">Diinput Oleh</th><th scope="col" class="px-5 py-3.5 text-center">Berat</th><th scope="col" class="px-5 py-3.5 text-center">Tanggal Panen</th><th scope="col" class="px-5 py-3.5 text-center">Sisa Umur</th><th scope="col" class="px-5 py-3.5 text-center">Status</th><th scope="col" class="px-5 py-3.5 text-center">Aksi</th></tr>
                 </thead>
                 <tbody id="tabel-prioritas" class="divide-y divide-slate-100"></tbody>
@@ -339,10 +339,10 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:flex items-center gap-2.5 w-full lg:w-auto">
               <div class="relative w-full lg:w-48">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-                <input type="text" id="filter-tujuan" oninput="loadRiwayat()" placeholder="Cari tujuan..." aria-label="Cari tujuan pengiriman" class="w-full h-10 bg-white border border-slate-300 rounded-lg pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors">
+                <input type="text" id="filter-tujuan" oninput="loadRiwayat()" placeholder="Cari tujuan..." aria-label="Cari tujuan pengiriman" class="w-full h-10 bg-white border border-emerald-200/90 rounded-lg pl-9 pr-3 text-sm text-slate-700 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors">
               </div>
               <div class="relative w-full lg:w-44" id="dd-riwayat-lahan-container">
-                <button type="button" onclick="toggleDropdown('dd-riwayat-lahan')" class="w-full h-10 flex justify-between items-center bg-white border border-slate-300 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-slate-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <button type="button" onclick="toggleDropdown('dd-riwayat-lahan')" class="w-full h-10 flex justify-between items-center bg-white border border-emerald-200/90 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-emerald-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
                   <span id="dd-riwayat-lahan-text">Semua Lahan</span>
                   <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
@@ -350,7 +350,7 @@
                 <div id="dd-riwayat-lahan" class="hidden absolute right-0 z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto py-1"><ul id="dd-riwayat-lahan-list" role="listbox"></ul></div>
               </div>
               <div class="relative w-full lg:w-40" id="dd-bulan-container">
-                <button type="button" onclick="toggleDropdown('dd-bulan')" class="w-full h-10 flex justify-between items-center bg-white border border-slate-300 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-slate-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <button type="button" onclick="toggleDropdown('dd-bulan')" class="w-full h-10 flex justify-between items-center bg-white border border-emerald-200/90 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-emerald-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
                   <span id="dd-bulan-text">Semua Bulan</span>
                   <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
@@ -358,7 +358,7 @@
                 <div id="dd-bulan" class="hidden absolute right-0 z-50 w-full mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto py-1"><ul id="dd-bulan-list" role="listbox"></ul></div>
               </div>
               <div class="relative w-full lg:w-40" id="dd-status-container">
-                <button type="button" onclick="toggleDropdown('dd-status')" class="w-full h-10 flex justify-between items-center bg-white border border-slate-300 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-slate-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
+                <button type="button" onclick="toggleDropdown('dd-status')" class="w-full h-10 flex justify-between items-center bg-white border border-emerald-200/90 rounded-lg px-3 text-sm font-medium text-slate-700 hover:border-emerald-400 focus-visible:outline-none focus-visible:border-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-600/20 transition-colors cursor-pointer" aria-haspopup="listbox" aria-expanded="false">
                   <span id="dd-status-text">Semua Status</span>
                   <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                 </button>
@@ -372,7 +372,7 @@
             <div class="overflow-x-auto">
               <table class="w-full whitespace-nowrap text-sm text-center">
                 <caption class="sr-only">Riwayat distribusi hasil panen yang telah dikirim</caption>
-                <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                   <tr><th scope="col" class="px-5 py-3.5 text-left">Komoditas</th><th scope="col" class="px-5 py-3.5 text-center">Lahan</th><th scope="col" class="px-5 py-3.5 text-center">Diinput Oleh</th><th scope="col" class="px-5 py-3.5 text-center">Berat</th><th scope="col" class="px-5 py-3.5 text-center">Tanggal Kirim</th><th scope="col" class="px-5 py-3.5 text-center">Tujuan</th><th scope="col" class="px-5 py-3.5 text-center">Status Awal</th></tr>
                 </thead>
                 <tbody id="tabel-riwayat" class="divide-y divide-slate-100"></tbody>
@@ -385,19 +385,19 @@
         <div id="page-komoditas" class="page hidden grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-1">
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden sticky top-6">
-              <div class="px-5 py-4 border-b border-slate-200/80 bg-slate-50/70">
-                <h2 class="text-base font-bold text-slate-900">Tambah Komoditas</h2>
+              <div class="px-5 py-4 border-b border-emerald-700 bg-emerald-800">
+                <h2 class="text-base font-bold text-white">Tambah Komoditas</h2>
               </div>
               <form id="form-komoditas" class="p-5 space-y-4">
                 <div>
                   <label for="nama-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Tanaman</label>
-                  <input type="text" id="nama-komoditas" placeholder="Contoh: Tomat Cherry" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                  <input type="text" id="nama-komoditas" placeholder="Contoh: Tomat Cherry" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                   <label for="umur-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Umur Simpan (Hari)</label>
-                  <input type="number" min="1" id="umur-komoditas" placeholder="7" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+                  <input type="number" min="1" id="umur-komoditas" placeholder="7" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                 </div>
-                <button type="submit" class="w-full bg-slate-900 text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-700 focus-visible:ring-offset-1" aria-label="Simpan Komoditas">Simpan Komoditas</button>
+                <button type="submit" class="w-full bg-emerald-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:bg-emerald-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1" aria-label="Simpan Komoditas">Simpan Komoditas</button>
               </form>
             </div>
           </div>
@@ -406,7 +406,7 @@
               <div class="overflow-x-auto">
                 <table class="w-full whitespace-nowrap text-sm text-center">
                   <caption class="sr-only">Daftar master komoditas dan umur simpannya</caption>
-                  <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                  <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                     <tr><th scope="col" class="px-5 py-3.5 text-left">Nama Komoditas</th><th scope="col" class="px-5 py-3.5 text-center">Umur Simpan Maksimal</th><th scope="col" class="px-5 py-3.5 text-center">Aksi</th></tr>
                   </thead>
                   <tbody id="tabel-komoditas" class="divide-y divide-slate-100"></tbody>
@@ -420,15 +420,15 @@
         <div id="page-lahan" class="page hidden grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-1">
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden sticky top-6">
-              <div class="px-5 py-4 border-b border-slate-200/80 bg-slate-50/70">
-                <h2 class="text-base font-bold text-slate-900">Tambah Lahan</h2>
+              <div class="px-5 py-4 border-b border-emerald-700 bg-emerald-800">
+                <h2 class="text-base font-bold text-white">Tambah Lahan</h2>
               </div>
               <form id="form-lahan" class="p-5 space-y-4">
                 <div>
                   <label for="nama-lahan" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Lahan / Blok</label>
-                  <input type="text" id="nama-lahan" placeholder="Contoh: Greenhouse 3" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                  <input type="text" id="nama-lahan" placeholder="Contoh: Greenhouse 3" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
-                <button type="submit" class="w-full bg-slate-900 text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-700 focus-visible:ring-offset-1" aria-label="Simpan Lahan">Simpan Lahan</button>
+                <button type="submit" class="w-full bg-emerald-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:bg-emerald-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1" aria-label="Simpan Lahan">Simpan Lahan</button>
               </form>
             </div>
           </div>
@@ -437,7 +437,7 @@
               <div class="overflow-x-auto">
                 <table class="w-full whitespace-nowrap text-sm text-center">
                   <caption class="sr-only">Daftar master lahan pertanian</caption>
-                  <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                  <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                     <tr><th scope="col" class="px-5 py-3.5 text-left">Nama Lahan</th><th scope="col" class="px-5 py-3.5 text-center">Status</th><th scope="col" class="px-5 py-3.5 text-center">Aksi</th></tr>
                   </thead>
                   <tbody id="tabel-lahan" class="divide-y divide-slate-100"></tbody>
@@ -451,23 +451,23 @@
         <div id="page-users" class="page hidden grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-1">
             <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden sticky top-6">
-              <div class="px-5 py-4 border-b border-slate-200/80 bg-slate-50/70">
-                <h2 class="text-base font-bold text-slate-900">Tambah Petugas Lapangan</h2>
+              <div class="px-5 py-4 border-b border-emerald-700 bg-emerald-800">
+                <h2 class="text-base font-bold text-white">Tambah Petugas Lapangan</h2>
               </div>
               <form id="form-user" class="p-5 space-y-4">
                 <div>
                   <label for="user-nama-lengkap" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Lengkap</label>
-                  <input type="text" id="user-nama-lengkap" placeholder="Contoh: Andi Pratama" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                  <input type="text" id="user-nama-lengkap" placeholder="Contoh: Andi Pratama" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                   <label for="user-username" class="block text-xs font-medium text-slate-600 mb-1.5">Username</label>
-                  <input type="text" id="user-username" placeholder="andi" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                  <input type="text" id="user-username" placeholder="andi" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                   <label for="user-password" class="block text-xs font-medium text-slate-600 mb-1.5">Kata Sandi Awal</label>
-                  <input type="password" id="user-password" minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                  <input type="password" id="user-password" minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
-                <button type="submit" class="w-full bg-slate-900 text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-700 focus-visible:ring-offset-1" aria-label="Buat Akun Petugas">Buat Akun Petugas</button>
+                <button type="submit" class="w-full bg-emerald-700 text-white text-sm font-semibold py-2.5 px-4 rounded-lg hover:bg-emerald-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1" aria-label="Buat Akun Petugas">Buat Akun Petugas</button>
               </form>
             </div>
           </div>
@@ -476,7 +476,7 @@
               <div class="overflow-x-auto">
                 <table class="w-full whitespace-nowrap text-sm text-center">
                   <caption class="sr-only">Daftar pengguna Admin Gudang dan Petugas Lapangan</caption>
-                  <thead class="bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500 border-b border-slate-200/80">
+                  <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
                     <tr><th scope="col" class="pl-5 pr-3 py-3.5 text-left">Nama Lengkap</th><th scope="col" class="px-3 py-3.5 text-center">Username</th><th scope="col" class="px-3 py-3.5 text-center">Role</th><th scope="col" class="px-3 py-3.5 text-center">Status</th><th scope="col" class="px-3.5 py-3.5 text-center">Aksi</th></tr>
                   </thead>
                   <tbody id="tabel-users" class="divide-y divide-slate-100"></tbody>
@@ -546,7 +546,7 @@
       <div class="p-6">
         <input type="hidden" id="modal-id-batch">
         <label for="modal-tujuan" class="block text-xs font-medium text-slate-600 mb-1.5">Lokasi Tujuan</label>
-        <input type="text" id="modal-tujuan" placeholder="Contoh: Pasar Induk Caringin" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+        <input type="text" id="modal-tujuan" placeholder="Contoh: Pasar Induk Caringin" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
         <div class="flex justify-end gap-2.5 mt-6">
           <button type="button" onclick="closeModal('modal-kirim')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
           <button type="button" onclick="konfirmasiKirim()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Kirim Sekarang</button>
@@ -568,19 +568,19 @@
         <input type="hidden" id="edit-id-panen">
         <div>
           <label for="edit-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Komoditas</label>
-          <select id="edit-komoditas" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required></select>
+          <select id="edit-komoditas" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required></select>
         </div>
         <div>
           <label for="edit-lahan" class="block text-xs font-medium text-slate-600 mb-1.5">Asal Lahan</label>
-          <select id="edit-lahan" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required></select>
+          <select id="edit-lahan" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required></select>
         </div>
         <div>
           <label for="edit-berat" class="block text-xs font-medium text-slate-600 mb-1.5">Berat (Kg)</label>
-          <input type="number" step="0.1" min="0.1" id="edit-berat" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+          <input type="number" step="0.1" min="0.1" id="edit-berat" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
         </div>
         <div>
           <label for="edit-tanggal-panen" class="block text-xs font-medium text-slate-600 mb-1.5">Tanggal Panen</label>
-          <input type="date" id="edit-tanggal-panen" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+          <input type="date" id="edit-tanggal-panen" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
         </div>
         <div class="flex justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeModal('modal-edit-prioritas')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
@@ -603,11 +603,11 @@
         <input type="hidden" id="edit-id-komoditas">
         <div>
           <label for="edit-nama-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Tanaman</label>
-          <input type="text" id="edit-nama-komoditas" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+          <input type="text" id="edit-nama-komoditas" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
         </div>
         <div>
           <label for="edit-umur-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Umur Simpan (Hari)</label>
-          <input type="number" min="1" id="edit-umur-komoditas" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+          <input type="number" min="1" id="edit-umur-komoditas" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
         </div>
         <div class="flex justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeModal('modal-edit-komoditas')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
@@ -630,7 +630,7 @@
         <input type="hidden" id="edit-id-lahan">
         <div>
           <label for="edit-nama-lahan" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Lahan / Blok</label>
-          <input type="text" id="edit-nama-lahan" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+          <input type="text" id="edit-nama-lahan" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
         </div>
         <div class="flex justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeModal('modal-edit-lahan')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>
@@ -656,7 +656,7 @@
         <input type="hidden" id="reset-pw-user-id">
         <div>
           <label for="reset-pw-input" class="block text-xs font-medium text-slate-600 mb-1.5">Kata Sandi Baru</label>
-          <input type="password" id="reset-pw-input" minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+          <input type="password" id="reset-pw-input" minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white border border-emerald-200/90 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-emerald-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
         </div>
         <div class="flex justify-end gap-2.5 pt-2">
           <button type="button" onclick="closeModal('modal-reset-password')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>

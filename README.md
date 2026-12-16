@@ -114,7 +114,8 @@ FreshTrack/
 │   │   ├── empty.png
 │   │   ├── input-panen.png
 │   │   ├── komoditas.png
-│   │   ├── logo.png
+│   │   ├── logo-hijau.png
+│   │   ├── logo-putih.png
 │   │   ├── prioritas.png
 │   │   └── riwayat.png
 │   ├── index.html

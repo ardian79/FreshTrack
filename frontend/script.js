@@ -138,7 +138,7 @@ function showPage(pageId) {
     offCls.forEach(c => el.classList.toggle(c, !active));
     active ? el.setAttribute('aria-current', 'page') : el.removeAttribute('aria-current');
   });
-  syncNav('.nav-btn', 'btn', ['text-emerald-800', 'bg-emerald-50/90', 'font-semibold'], ['text-slate-600', 'font-medium', 'hover:bg-slate-100/80', 'hover:text-slate-900']);
+  syncNav('.nav-btn', 'btn', ['bg-white', 'text-emerald-900', 'font-semibold', 'shadow-sm'], ['text-white', 'font-medium', 'hover:bg-emerald-800/80']);
   syncNav('.mobile-nav', 'm-btn', ['text-emerald-700', 'font-semibold'], ['text-slate-500', 'font-medium']);
 
   const loaders = {
@@ -182,7 +182,7 @@ async function loadDashboard() {
   if (res.totalKritis > 0) $('warning-kritis').textContent = `Perhatian: Terdapat ${res.totalKritis} batch berstatus KRITIS. Segera lakukan distribusi!`;
 
   $('tabel-dash-prioritas').innerHTML = res.prioritasSingkat?.length
-    ? res.prioritasSingkat.map(b => `<tr class="hover:bg-slate-50/80 transition-colors">
+    ? res.prioritasSingkat.map(b => `<tr class="hover:bg-emerald-50/45 transition-colors">
         <td class="px-5 py-3.5 font-semibold text-slate-900">${escHtml(b.komoditas)}</td>
         <td class="px-5 py-3.5 text-slate-600">${escHtml(b.lahan)}</td>
         <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${b.berat} Kg</td>
@@ -195,7 +195,7 @@ async function loadDashboard() {
   renderChart('chartKesegaran', {
     type: 'doughnut',
     data: { labels: ['Segar', 'Cukup', 'Kritis'], datasets: [{ data: [res.rekapSegar, res.rekapCukup, res.rekapKritis], backgroundColor: ['#059669', '#d97706', '#dc2626'], borderColor: '#ffffff', borderWidth: 2, hoverOffset: 4 }] },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { tooltip, legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, padding: 18, color: '#475569', font: { family: 'Inter', size: 12, weight: '500' } } } } }
+    options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { tooltip, legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, padding: 14, color: '#475569', font: { family: 'Inter', size: 12, weight: '500' } } } } }
   });
 
   const vol = res.volumeKomoditas || [], rawLabels = vol.map(i => i.komoditas);
@@ -223,7 +223,7 @@ async function loadKomoditasOptions() {
   if ($('edit-komoditas')) $('edit-komoditas').innerHTML = data.map(k => `<option value="${k.id}">${escHtml(k.nama)} (${k.umur} Hari)</option>`).join('');
   if ($('tabel-komoditas')) {
     $('tabel-komoditas').innerHTML = data.length
-      ? data.map(k => `<tr class="hover:bg-slate-50/80 transition-colors">
+      ? data.map(k => `<tr class="hover:bg-emerald-50/45 transition-colors">
           <td class="px-5 py-3.5 font-semibold text-slate-900">${escHtml(k.nama)}</td>
           <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${k.umur} Hari</td>
           <td class="px-5 py-3.5 text-center whitespace-nowrap"><div class="flex items-center justify-center gap-1">
@@ -243,7 +243,7 @@ async function loadLahanOptions() {
   if ($('edit-lahan')) $('edit-lahan').innerHTML = data.map(l => `<option value="${l.id}">${escHtml(l.nama)}</option>`).join('');
   if ($('tabel-lahan')) {
     $('tabel-lahan').innerHTML = data.length
-      ? data.map(l => `<tr class="hover:bg-slate-50/80 transition-colors">
+      ? data.map(l => `<tr class="hover:bg-emerald-50/45 transition-colors">
           <td class="px-5 py-3.5 font-semibold text-slate-900">${escHtml(l.nama)}</td>
           <td class="px-5 py-3.5 text-center">${pill('bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20', 'Aktif')}</td>
           <td class="px-5 py-3.5 text-center whitespace-nowrap"><div class="flex items-center justify-center gap-1">
@@ -265,7 +265,7 @@ async function loadPanenSaya() {
 
   const items = res.items || [];
   $('tabel-panen-saya').innerHTML = items.length
-    ? items.map(i => `<tr class="hover:bg-slate-50/80 transition-colors">
+    ? items.map(i => `<tr class="hover:bg-emerald-50/45 transition-colors">
         <td class="px-5 py-3.5 font-semibold text-slate-900">${escHtml(i.komoditas)}</td>
         <td class="px-5 py-3.5 text-slate-600">${escHtml(i.lahan)}</td>
         <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${i.berat} Kg</td>
@@ -281,7 +281,7 @@ async function loadPrioritas() {
   const lahanId = $('filter-prioritas-lahan')?.value;
   const data = await api(lahanId ? `/api/prioritas?lahanId=${encodeURIComponent(lahanId)}` : '/api/prioritas');
   $('tabel-prioritas').innerHTML = data.length
-    ? data.map(i => `<tr class="hover:bg-slate-50/80 transition-colors">
+    ? data.map(i => `<tr class="hover:bg-emerald-50/45 transition-colors">
         <td class="px-5 py-3.5 font-semibold text-slate-900">${escHtml(i.komoditas)}</td>
         <td class="px-5 py-3.5 text-slate-600">${escHtml(i.lahan)}</td>
         <td class="px-5 py-3.5 text-slate-600">${escHtml(i.diinputOleh || '-')}</td>
@@ -315,7 +315,7 @@ async function loadRiwayat() {
   ]);
 
   $('tabel-riwayat').innerHTML = res.riwayat.length
-    ? res.riwayat.map(i => `<tr class="hover:bg-slate-50/80 transition-colors">
+    ? res.riwayat.map(i => `<tr class="hover:bg-emerald-50/45 transition-colors">
         <td class="px-5 py-3.5 font-semibold text-slate-900">${escHtml(i.komoditas)}</td>
         <td class="px-5 py-3.5 text-slate-600">${escHtml(i.lahan)}</td>
         <td class="px-5 py-3.5 text-slate-600">${escHtml(i.diinputOleh || '-')}</td>
@@ -336,7 +336,7 @@ async function loadUsers() {
         const toggleBtn = isSelf ? '' : (u.isActive
           ? actionBtn('hover:text-red-700 hover:bg-red-50', `toggleUserStatus(${u.id}, false)`, 'Nonaktifkan akun', ICON.ban)
           : actionBtn('hover:text-emerald-700 hover:bg-emerald-50', `toggleUserStatus(${u.id}, true)`, 'Aktifkan akun', ICON.check));
-        return `<tr class="hover:bg-slate-50/80 transition-colors">
+        return `<tr class="hover:bg-emerald-50/45 transition-colors">
           <td class="pl-5 pr-3 py-3.5 font-semibold text-slate-900">${escHtml(u.namaLengkap)}</td>
           <td class="px-3 py-3.5 text-slate-600 font-mono text-xs">${escHtml(u.username)}</td>
           <td class="px-3 py-3.5 text-center">${u.role === 'AdminGudang' ? pill('bg-slate-100 text-slate-800', 'Admin Gudang') : pill('bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-600/20', 'Petugas Lapangan')}</td>
