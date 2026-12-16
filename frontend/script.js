@@ -3,7 +3,8 @@ const $ = id => document.getElementById(id);
 const today = () => new Date().toISOString().split('T')[0];
 const esc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const TOKEN_KEY = 'freshtrack_token';
+const TOKEN_KEY = 'freshtrack_token', PAGE_KEY = 'freshtrack_page';
+const ROLE_PAGES = { AdminGudang: ['dashboard', 'input', 'prioritas', 'riwayat', 'komoditas', 'lahan', 'users'], PetugasLapangan: ['input', 'panen-saya'] };
 const charts = {};
 let toastTimer, currentUser = null, cachedKomoditas = [], cachedLahan = [];
 
@@ -66,7 +67,7 @@ const emptyState = (pesan, cols = 7, withImg = true) => `<tr><td colspan="${cols
   ${withImg ? `<img src="./images/empty.png" alt="Kosong" class="w-20 h-20 mx-auto mb-3 opacity-55 grayscale" onerror="this.src='https://placehold.co/100x100/e2e8f0/94a3b8?text=Empty'">` : ''}
   <p class="text-slate-500 text-sm">${escHtml(pesan)}</p></td></tr>`;
 const formatDate = d => d ? new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-const openModal = id => $(id).classList.remove('hidden');
+const openModal = (id, focusId) => { $(id).classList.remove('hidden'); if (focusId) setTimeout(() => $(focusId)?.focus(), 80); };
 const closeModal = id => $(id).classList.add('hidden');
 const actionBtn = (hoverCls, fn, label, icon) => `<button type="button" class="w-8 h-8 text-slate-500 ${hoverCls} rounded-lg transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600" onclick="${fn}" title="${escHtml(label)}" aria-label="${escHtml(label)}">${icon}</button>`;
 
@@ -125,12 +126,14 @@ function applyRoleUI(user) {
 
 function logout() {
   localStorage.removeItem(TOKEN_KEY);
+  sessionStorage.removeItem(PAGE_KEY);
   currentUser = null;
   showLoginView();
   notify('Anda telah keluar dari sistem.');
 }
 
 function showPage(pageId) {
+  sessionStorage.setItem(PAGE_KEY, pageId);
   document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${pageId}`));
   const syncNav = (sel, prefix, onCls, offCls) => document.querySelectorAll(sel).forEach(el => {
     const active = el.id === `${prefix}-${pageId}`;
@@ -529,7 +532,7 @@ $('form-komoditas').addEventListener('submit', async e => {
   if (isNaN(umur) || umur <= 0) return notify('Umur simpan harus minimal 1 hari.', true);
   try {
     await api('/api/komoditas', { nama: $('nama-komoditas').value.trim(), umur });
-    e.target.reset(); notify('Komoditas baru ditambahkan.'); loadKomoditasOptions();
+    e.target.reset(); closeModal('modal-tambah-komoditas'); notify('Komoditas baru ditambahkan.'); loadKomoditasOptions();
   } catch (err) { notify('Gagal menyimpan komoditas: ' + err.message, true); }
 });
 
@@ -539,7 +542,7 @@ $('form-lahan').addEventListener('submit', async e => {
   if (!nama) return notify('Nama lahan tidak boleh kosong.', true);
   try {
     await api('/api/lahan', { nama });
-    e.target.reset(); notify('Lahan baru ditambahkan.'); loadLahanOptions();
+    e.target.reset(); closeModal('modal-tambah-lahan'); notify('Lahan baru ditambahkan.'); loadLahanOptions();
   } catch (err) { notify('Gagal menyimpan lahan: ' + err.message, true); }
 });
 
@@ -549,14 +552,14 @@ $('form-user').addEventListener('submit', async e => {
   if (!namaLengkap || !username || password.length < 6) return notify('Lengkapi nama, username, dan kata sandi minimal 6 karakter.', true);
   try {
     await api('/api/users', { namaLengkap, username, password });
-    e.target.reset(); notify('Akun petugas lapangan berhasil dibuat.'); loadUsers();
+    e.target.reset(); closeModal('modal-tambah-user'); notify('Akun petugas lapangan berhasil dibuat.'); loadUsers();
   } catch (err) { notify('Gagal membuat akun: ' + err.message, true); }
 });
 
 window.addEventListener('click', e => DROPDOWNS.forEach(d => { if (!e.target.closest(`#${d}-container`)) setDd(d, false); }));
 window.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    ['modal-kirim', 'modal-edit-prioritas', 'modal-edit-komoditas', 'modal-edit-lahan', 'modal-reset-password'].forEach(closeModal);
+    ['modal-kirim', 'modal-edit-prioritas', 'modal-tambah-komoditas', 'modal-tambah-lahan', 'modal-tambah-user', 'modal-edit-komoditas', 'modal-edit-lahan', 'modal-reset-password'].forEach(closeModal);
     DROPDOWNS.forEach(d => setDd(d, false));
   }
 });
@@ -567,7 +570,8 @@ window.addEventListener('keydown', e => {
   try {
     const user = await api('/api/me');
     applyRoleUI(user);
-    showPage(user.role === 'AdminGudang' ? 'dashboard' : 'input');
+    const saved = sessionStorage.getItem(PAGE_KEY);
+    showPage(ROLE_PAGES[user.role]?.includes(saved) ? saved : (user.role === 'AdminGudang' ? 'dashboard' : 'input'));
   } catch {
     localStorage.removeItem(TOKEN_KEY);
     showLoginView();
