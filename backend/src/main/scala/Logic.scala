@@ -7,50 +7,43 @@ import StatusKesegaran.*
 
 object Logic {
 
-  // Aturan Status
-  val aturanStandar: Int => StatusKesegaran = (sisa: Int) =>
-    if sisa <= 1 then Kritis
-    else if sisa <= 3 then Cukup
-    else Segar
+  // First-Class Function - Higher-Order Function
+  def aturanProporsional(umurSimpan: Int): Int => StatusKesegaran = (sisa: Int) =>
+    if sisa <= 0 then Kritis
+    else if sisa >= umurSimpan then Segar
+    else
+      val rasio = sisa.toDouble / math.max(umurSimpan, 1)
+      if (sisa <= 1 && umurSimpan > 1) || rasio <= 0.25 then Kritis
+      else if rasio <= 0.67 then Cukup
+      else Segar
 
-  val aturanSensitif: Int => StatusKesegaran = (sisa: Int) =>
-    if sisa <= 1 then Kritis
-    else if sisa == 2 then Cukup
-    else Segar
-
-  val aturanStatusMap: Map[String, Int => StatusKesegaran] = Map(
-    "Bayam"    -> aturanSensitif,
-    "Kangkung" -> aturanSensitif,
-    "Default"  -> aturanStandar
-  )
-
+  // Immutability
   private val bobotUrgensi: Map[StatusKesegaran, Int] = Map(
     Kritis -> 1,
     Cukup  -> 2,
     Segar  -> 3
   )
 
-  // Perhitungan Umur dan Status
+  // Pure Function
   def hitungSisaUmur(tanggalPanen: LocalDate, umurSimpan: Int, hariIni: LocalDate): Int = {
     val selisih = ChronoUnit.DAYS.between(tanggalPanen, hariIni).toInt
     val sisa = umurSimpan - selisih
     if (sisa < 0) 0 else sisa
   }
 
-  def tentukanStatus(sisaUmur: Int, namaKomoditas: String = "Default"): StatusKesegaran = {
-    val aturanTerpilih = aturanStatusMap.getOrElse(namaKomoditas, aturanStandar)
-    aturanTerpilih(sisaUmur)
-  }
+  // Pure Function
+  def tentukanStatus(sisaUmur: Int, umurSimpan: Int = 7): StatusKesegaran =
+    aturanProporsional(umurSimpan)(sisaUmur)
 
-  // Batch Panen
+  // Pure Function
   def buatBatch(idBatch: Int, panen: Panen, umurSimpan: Int, hariIni: LocalDate, sudahDikirim: Boolean = false): Batch = {
+    // First-Class Function
     val fungsiHitungSisa: Int => Int = (batasUmur: Int) =>
       hitungSisaUmur(panen.tanggalPanen, batasUmur, hariIni)
 
-    val aturanTerpilih = aturanStatusMap.getOrElse(panen.komoditas, aturanStatusMap("Default"))
-
+    // Function Composition
     val fungsiKomposisiStatus: Int => StatusKesegaran =
-      fungsiHitungSisa.andThen(aturanTerpilih)
+      fungsiHitungSisa.andThen(aturanProporsional(umurSimpan))
 
     val sisaHari = fungsiHitungSisa(umurSimpan)
     val statusBatch = fungsiKomposisiStatus(umurSimpan)
@@ -64,48 +57,52 @@ object Logic {
     )
   }
 
-  // Prioritas
+  // Pure Function - Function Chaining - Lambda Expression - Operasi Koleksi Fungsional
   def urutkanPrioritas(batches: List[Batch]): List[Batch] =
     batches
       .filter(b => !b.sudahDikirim)
       .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
 
+  // Pure Function - Function Chaining
   def ambilPrioritasUtama(batches: List[Batch], jumlah: Int): List[Batch] =
     batches
-      .filter(b => !b.sudahDikirim)
+      .filter(b => !b.sudahDikirim) // Lambda Expression
       .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
       .take(jumlah)
 
+  // Pure Function - Lambda Expression - Operasi Koleksi Fungsional
   def filterBatchKritis(batches: List[Batch]): List[Batch] =
     batches.filter(b => !b.sudahDikirim && b.status == Kritis)
 
-  // Pengiriman
+  // Pure Function
   def validasiPengiriman(batch: Batch): Either[String, Batch] =
     if batch.sudahDikirim then
       Left("Batch sudah pernah dikirim sebelumnya.")
     else
       Right(batch)
 
+  // Pure Function - Operasi Koleksi Fungsional
   def pisahkanStatusKirim(batches: List[Batch]): (List[Batch], List[Batch]) =
     batches.partition(b => !b.sudahDikirim)
 
-  // Rekap dan Total
+  // Pure Function - Function Chaining - Operasi Koleksi Fungsional
   def rekapStatus(batches: List[Batch]): Map[StatusKesegaran, Int] =
     batches
       .groupBy(b => b.status)
-      .map((status, daftar) => (status, daftar.size))
+      .map((status, daftar) => (status, daftar.size)) // Lambda Expression
 
+  // Pure Function - Operasi Koleksi Fungsional
   def hitungTotalBerat(batches: List[Batch], mapPanen: Map[Int, Panen]): Double =
     batches.foldLeft(0.0) { (total, batch) =>
       val berat = mapPanen.get(batch.idPanen).map(_.beratKg).getOrElse(0.0)
       total + berat
     }
 
-  // HOF (Higher-Order Function)
+  // Higher-Order Function
   def prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A): List[A] =
     batches.map(b => f(b))
 
-  // Rekursi Riwayat
+  // Pure Function - Rekursi
   @tailrec
   def telusuriRiwayat(
       daftarPengiriman: List[Pengiriman],
@@ -123,7 +120,7 @@ object Logic {
         else telusuriRiwayat(tail, filterBulan, akumulator)
     }
 
-  // Rekursi Batch Tertua
+  // Pure Function - Rekursi
   def cariBatchTertua(batches: List[Batch]): Option[Batch] = {
     val aktif = batches.filter(b => !b.sudahDikirim)
 
@@ -141,4 +138,35 @@ object Logic {
       case head :: tail => Some(telusuri(tail, head))
     }
   }
+
+  // Pure Function
+  def parseRole(raw: String): Option[Role] =
+    Role.values.find(_.toString.equalsIgnoreCase(raw.trim))
+
+  // Pure Function
+  def validasiAksesRole(user: AuthenticatedUser, allowedRoles: Set[Role]): Either[String, AuthenticatedUser] =
+    if allowedRoles.contains(user.role) then Right(user)
+    else Left("Anda tidak memiliki izin akses untuk fitur ini.")
+
+  // Pure Function
+  def validasiHakUbahPanen(user: AuthenticatedUser, panen: Panen, batch: Batch): Either[String, Panen] =
+    if batch.sudahDikirim then
+      Left("Batch yang sudah dikirim bersifat permanen dan tidak dapat diubah atau dihapus.")
+    else if user.role == Role.AdminGudang then
+      Right(panen)
+    else if panen.userId.contains(user.id) then
+      Right(panen)
+    else
+      Left("Anda hanya dapat mengubah atau menghapus data panen yang Anda input sendiri.")
+
+  // Pure Function - Operasi Koleksi Fungsional
+  def filterPanenMilikUser(daftarPanen: List[Panen], userId: Int): List[Panen] =
+    daftarPanen.filter(p => p.userId.contains(userId))
+
+  // Pure Function - Operasi Koleksi Fungsional
+  def filterPanenByLahan(daftarPanen: List[Panen], filterLahanId: Option[Int]): List[Panen] =
+    filterLahanId match {
+      case None          => daftarPanen
+      case Some(lahanId) => daftarPanen.filter(p => p.lahanId.contains(lahanId))
+    }
 }

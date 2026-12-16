@@ -2,26 +2,32 @@
 
 **FreshTrack** adalah aplikasi berbasis web yang dirancang untuk membantu proses bisnis pertanian industri, khususnya dalam mengelola hasil panen, memantau tingkat kesegaran komoditas, memprioritaskan distribusi berdasarkan sisa umur simpan, dan mencatat riwayat pengiriman secara akurat.
 
-Aplikasi ini dikembangkan sebagai pemenuhan **Final Project Mata Kuliah Pemrograman Fungsional** menggunakan **Scala 3** dengan framework **Cask** pada sisi backend, serta HTML, Tailwind CSS, jQuery, dan Chart.js pada sisi frontend.
+Aplikasi ini dikembangkan sebagai pemenuhan **Final Project Mata Kuliah Pemrograman Fungsional** menggunakan **Scala 3** dengan framework **Cask** dan ORM **Magnum** pada sisi backend, **PostgreSQL** sebagai database, serta **HTML5**, **Tailwind CSS**, **JavaScript (Fetch API)**, dan **Chart.js** pada sisi frontend.
 
 ---
 
 ## Fitur Utama
 
-1. **Dashboard Interaktif**  
-   Menampilkan ringkasan total berat hasil panen, jumlah batch, status kesegaran (Segar, Cukup, dan Kritis), serta grafik distribusi komoditas.
+1. **Autentikasi & Hak Akses Berbasis Role (RBAC)**  
+   Login terpadu menggunakan token HMAC-SHA256 untuk dua role: **Admin Gudang** (akses penuh) dan **Petugas Lapangan** (khusus pencatatan & pengelolaan input panen miliknya sendiri).
 
-2. **Manajemen Komoditas**  
-   Fitur CRUD (Create, Read, Update, Delete) untuk mengelola daftar komoditas beserta standar umur simpannya.
+2. **Dashboard Interaktif (Admin Gudang)**  
+   Menampilkan ringkasan total berat hasil panen, jumlah batch aktif, peringatan dini batch kritis, status kesegaran (*Segar*, *Cukup*, dan *Kritis*), serta grafik distribusi komoditas.
 
-3. **Input Hasil Panen**  
-   Mencatat hasil panen baru yang secara otomatis menghitung sisa umur simpan dan status kesegaran berdasarkan tanggal panen.
+3. **Manajemen Master Komoditas & Master Lahan (Admin Gudang)**  
+   Fitur CRUD dengan *soft delete* untuk mengelola daftar komoditas (beserta standar umur simpan) dan daftar blok/lokasi lahan.
 
-4. **Sistem Prioritas Distribusi**  
-   Mengurutkan daftar batch yang belum dikirim berdasarkan tingkat urgensi, mulai dari Kritis, Cukup, hingga Segar, serta berdasarkan sisa umur simpan terpendek.
+4. **Kelola Petugas Lapangan (Admin Gudang)**  
+   Menambahkan akun petugas baru, mengaktifkan atau menonaktifkan akun, serta mereset kata sandi pengguna.
 
-5. **Pengiriman & Riwayat**  
-   Mencatat proses pengiriman barang ke lokasi tujuan dan menyediakan halaman riwayat yang dilengkapi filter berdasarkan bulan, status kesegaran, dan tujuan pengiriman.
+5. **Input Hasil Panen & Panen Saya**  
+   Mencatat hasil panen baru dengan pilihan dropdown komoditas dan lahan. Sistem menghitung sisa umur simpan dan status kesegaran secara proporsional. Pada menu **Panen Saya**, petugas lapangan dapat memantau, mengubah, atau menghapus inputan miliknya selama batch belum dikirim.
+
+6. **Sistem Prioritas Distribusi (Admin Gudang)**  
+   Mengurutkan daftar batch aktif berdasarkan tingkat urgensi (*Kritis*, *Cukup*, *Segar*) dan sisa umur simpan terpendek, dilengkapi filter lahan serta informasi *Diinput Oleh*.
+
+7. **Pengiriman & Riwayat Permanen (Admin Gudang)**  
+   Mencatat pengiriman batch ke lokasi tujuan. Data yang sudah dikirim bersifat permanen untuk menjaga integritas riwayat, dan dapat difilter berdasarkan tujuan, lahan, bulan, serta status kesegaran.
 
 ---
 
@@ -63,36 +69,35 @@ Halaman untuk mengelola daftar komoditas dan mengatur standar umur simpannya.
 
 | Teknologi | Keterangan |
 |---|---|
-| Scala 3 | Bahasa pemrograman backend |
-| Cask | Framework HTTP Server dan Routing |
+| Scala 3 | Bahasa pemrograman backend (`3.3.3`) |
+| Cask | Framework HTTP Server dan Routing (`0.9.2`) |
+| Magnum | Micro-ORM Scala 3 untuk query SQL & mapping `DbCodec` (`1.3.1`) |
 | PostgreSQL | Database relasional |
-| HTML5 | Struktur halaman frontend |
-| Tailwind CSS | Styling dan desain antarmuka |
-| JavaScript | Logika interaksi frontend |
-| jQuery | Manipulasi DOM dan AJAX |
+| HTML5 & Tailwind CSS | Struktur dan styling antarmuka frontend |
+| JavaScript (Fetch API) | Logika interaksi frontend, autentikasi token, dan manipulasi DOM |
 | Chart.js | Visualisasi data dalam bentuk grafik |
 | Scala CLI | Kompilasi, menjalankan program, dan pengelolaan dependensi Scala |
-| MUnit | Framework unit testing |
+| MUnit | Framework unit testing (`1.0.0`) |
 
 ---
 
 ## Implementasi Konsep Pemrograman Fungsional
 
-FreshTrack dirancang dengan memisahkan logika fungsional murni pada `Logic.scala`, antarmuka web pada `Routes.scala`, serta operasi I/O database pada `Database.scala`.
+FreshTrack memisahkan logika fungsional murni dari operasi I/O (pola *Functional Core, Imperative Shell*): logika bisnis murni pada `Logic.scala` dan `Auth.scala`, model imutabel pada `Models.scala`, routing & otorisasi pada `Routes.scala`, serta akses database PostgreSQL via Magnum ORM pada `Database.scala`.
 
 Berikut merupakan implementasi konsep Pemrograman Fungsional yang diterapkan dalam sistem:
 
 | Konsep FP | Implementasi |
 |---|---|
-| **Pure Function (6+)** | `hitungSisaUmur`, `tentukanStatus`, `rekapStatus`, `hitungTotalBerat`, `filterBatchKritis`, dan `validasiPengiriman` pada `Logic.scala`. |
-| **Immutability (3+)** | Menggunakan `case class` sebagai model data, yaitu `Komoditas`, `Panen`, `Batch`, dan `Pengiriman` pada `Models.scala`. |
-| **First-Class Function** | Menyimpan fungsi ke dalam nilai atau variabel, seperti `val aturanStandar: Int => StatusKesegaran = ...`, kemudian memasukkannya ke dalam Map melalui `aturanStatusMap`. |
+| **Pure Function (6+)** | `hitungSisaUmur`, `tentukanStatus`, `buatBatch`, `validasiPengiriman`, `validasiAksesRole`, `validasiHakUbahPanen`, `filterPanenMilikUser`, dan `filterPanenByLahan` pada `Logic.scala`, serta `verifyPassword`, `buatToken`, `ekstrakBearerToken`, dan `verifikasiToken` pada `Auth.scala`. |
+| **Immutability (3+)** | Menggunakan `enum` (`StatusKesegaran`, `Role`) dan `case class` imutabel (`Komoditas`, `Lahan`, `User`, `AuthenticatedUser`, `Panen`, `Batch`, `Pengiriman`) pada `Models.scala`, serta `Map` imutabel `bobotUrgensi` pada `Logic.scala`. |
+| **First-Class Function** | Menyimpan fungsi sebagai nilai (`fungsiHitungSisa` pada `Logic.scala`, `ambilToken` & `cekToken` pada `Auth.scala`) dan mengembalikan fungsi `Int => StatusKesegaran` dari `aturanProporsional`. |
 | **Lambda Expression (2+)** | Menggunakan ekspresi lambda pada operasi koleksi, seperti `filter(b => !b.sudahDikirim)` dan `map((status, daftar) => ...)`. |
-| **Higher-Order Function** | Fungsi `prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A)` yang menerima fungsi lain sebagai parameter. |
-| **Function Composition** | Menggunakan `.andThen` pada `fungsiHitungSisa.andThen(aturanTerpilih)` untuk menggabungkan fungsi. |
-| **Function Chaining** | Rangkaian operasi pada `ambilPrioritasUtama`, seperti `.filter(...).sortBy(...).take(jumlah)`. |
-| **Operasi Koleksi** | Menggunakan `.map`, `.filter`, `.groupBy`, `.partition`, dan `.foldLeft` pada Service dan Logic. |
-| **Rekursi** | Menggunakan fungsi `@tailrec telusuriRiwayat(...)` dan `cariBatchTertua(...)` untuk melakukan pencarian data secara rekursif. |
+| **Higher-Order Function** | `prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A)` pada `Logic.scala`, `read`/`write` pada `Database.scala`, `withEditablePanen` pada `Service.scala`, serta middleware otorisasi `withAuth` dan `withAuthJson` pada `Routes.scala`. |
+| **Function Composition** | Menggunakan `.andThen` pada `fungsiHitungSisa.andThen(aturanProporsional(umurSimpan))` di `Logic.scala` dan `ambilToken.andThen(cekToken)` pada `ekstrakDanVerifikasi` di `Auth.scala`. |
+| **Function Chaining** | Rangkaian minimal 3 operasi pada `urutkanPrioritas` / `ambilPrioritasUtama` (`.filter(...).sortBy(...).take(jumlah)`), `rekapStatus`, dan `getPanenSaya`. |
+| **Operasi Koleksi Fungsional** | Menggunakan `.map`, `.flatMap`, `.filter`, `.groupBy`, `.partition`, dan `.foldLeft` pada `Logic.scala`, `Service.scala`, dan `Routes.scala`. |
+| **Rekursi** | Menggunakan fungsi `@tailrec telusuriRiwayat(...)` dan `cariBatchTertua(...)` untuk penelusuran data secara rekursif. |
 
 ---
 
@@ -122,6 +127,7 @@ FreshTrack/
 │   │   │   │   └── application.conf
 │   │   │   └── scala/
 │   │   │       ├── Main.scala
+│   │   │       ├── Auth.scala
 │   │   │       ├── Database.scala
 │   │   │       ├── Models.scala
 │   │   │       ├── Logic.scala
@@ -137,18 +143,19 @@ FreshTrack/
 
 ### Penjelasan Struktur
 
-- **frontend/**: Berisi antarmuka pengguna, file HTML, JavaScript, serta aset gambar.
+- **frontend/**: Berisi antarmuka pengguna (login & dashboard berbasis role), file HTML, JavaScript (Fetch API), serta aset gambar.
 - **backend/**: Berisi seluruh implementasi backend menggunakan Scala 3.
 - **Main.scala**: Entry point untuk menjalankan server aplikasi.
-- **Database.scala**: Mengelola koneksi database dan operasi SQL.
-- **Models.scala**: Mendefinisikan model data menggunakan case class dan enum.
-- **Logic.scala**: Berisi pure functions dan logika bisnis utama.
+- **Auth.scala**: Pembuatan dan verifikasi token bearer HMAC-SHA256 serta verifikasi kata sandi.
+- **Database.scala**: Mengelola koneksi PostgreSQL dan query SQL menggunakan ORM Magnum (`DbCodec` & `Transactor`).
+- **Models.scala**: Mendefinisikan model data imutabel menggunakan `case class` dan `enum` (`Role`, `StatusKesegaran`, `Komoditas`, `Lahan`, `User`, `AuthenticatedUser`, `Panen`, `Batch`, `Pengiriman`).
+- **Logic.scala**: Berisi pure functions, aturan kesegaran proporsional, validasi hak akses/kepemilikan, dan logika bisnis utama.
 - **Service.scala**: Menjembatani Routes dengan Logic dan Database.
-- **Routes.scala**: Mengelola endpoint API menggunakan Cask.
-- **Logic.test.scala**: Berisi unit test untuk menguji logika fungsional.
-- **application.conf**: Menyimpan konfigurasi aplikasi dan koneksi database.
-- **Project.scala**: Menyimpan konfigurasi Scala CLI, seperti versi Scala dan dependensi proyek.
-- **database.sql**: Berisi skema database dan data awal.
+- **Routes.scala**: Mengelola endpoint API dan middleware otorisasi RBAC menggunakan Cask.
+- **Logic.test.scala**: Berisi unit test MUnit untuk menguji logika fungsional, RBAC, dan autentikasi token.
+- **application.conf**: Menyimpan konfigurasi koneksi database (`db.url`, `db.user`, `db.password`) dan `auth.secret`.
+- **Project.scala**: Menyimpan konfigurasi Scala CLI, seperti versi Scala dan dependensi (`cask`, `postgresql`, `magnum`, `munit`).
+- **database.sql**: Berisi skema database (`users`, `lahan`, `komoditas`, `panen`, `batch`, `pengiriman`), migrasi aman, dan data awal (*seed*).
 
 ---
 
@@ -202,13 +209,21 @@ Pastikan perangkat lunak berikut telah terinstal:
 
    > Proses pertama kali menjalankan Scala CLI mungkin membutuhkan waktu lebih lama karena Scala CLI perlu mengunduh dependensi proyek.
 
-### 4. Membuka Aplikasi
+### 4. Membuka Aplikasi & Akun Login Awal
 
 Buka browser seperti Google Chrome, Microsoft Edge, atau Mozilla Firefox, kemudian akses:
 
 ```text
 http://localhost:8080
 ```
+
+Gunakan salah satu akun awal (*seed*) dari `database.sql` berikut untuk masuk:
+
+| Role | Username | Kata Sandi | Keterangan |
+|---|---|---|---|
+| `AdminGudang` | `admin` | `admin123` | Akses penuh (Dashboard, Prioritas, Riwayat, Master Komoditas & Lahan, Kelola Petugas) |
+| `PetugasLapangan` | `budi` | `petugas123` | Akses Input Panen & Panen Saya |
+| `PetugasLapangan` | `siti` | `petugas123` | Akses Input Panen & Panen Saya |
 
 ---
 
