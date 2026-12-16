@@ -37,7 +37,7 @@ object Logic {
 
   // Pure Function
   def buatBatch(idBatch: Int, panen: Panen, umurSimpan: Int, hariIni: LocalDate, sudahDikirim: Boolean = false): Batch = {
-    // First-Class Function
+    // First-Class Function - Lambda Expression
     val fungsiHitungSisa: Int => Int = (batasUmur: Int) =>
       hitungSisaUmur(panen.tanggalPanen, batasUmur, hariIni)
 
@@ -63,10 +63,10 @@ object Logic {
       .filter(b => !b.sudahDikirim)
       .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
 
-  // Pure Function - Function Chaining
+  // Pure Function - Function Chaining - Lambda Expression
   def ambilPrioritasUtama(batches: List[Batch], jumlah: Int): List[Batch] =
     batches
-      .filter(b => !b.sudahDikirim) // Lambda Expression
+      .filter(b => !b.sudahDikirim)
       .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
       .take(jumlah)
 
@@ -85,11 +85,11 @@ object Logic {
   def pisahkanStatusKirim(batches: List[Batch]): (List[Batch], List[Batch]) =
     batches.partition(b => !b.sudahDikirim)
 
-  // Pure Function - Function Chaining - Operasi Koleksi Fungsional
+  // Pure Function - Function Chaining - Operasi Koleksi Fungsional - Lambda Expression
   def rekapStatus(batches: List[Batch]): Map[StatusKesegaran, Int] =
     batches
       .groupBy(b => b.status)
-      .map((status, daftar) => (status, daftar.size)) // Lambda Expression
+      .map((status, daftar) => (status, daftar.size))
 
   // Pure Function - Operasi Koleksi Fungsional
   def hitungTotalBerat(batches: List[Batch], mapPanen: Map[Int, Panen]): Double =
