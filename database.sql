@@ -116,7 +116,7 @@ BEGIN
     LOOP
         UPDATE batch SET sudah_dikirim = TRUE WHERE id = rec.batch_id;
         INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim)
-        VALUES (rec.batch_id, rec.tanggal_panen + 1, 'Pasar Induk Surabaya', rec.status);
+        VALUES (rec.batch_id, rec.tanggal_panen + 1, 'Surabaya', rec.status);
     END LOOP;
 END $$;
 DO $$
@@ -233,31 +233,31 @@ BEGIN
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_kangkung, 'Lahan A', v_la, v_budi, 45.0, CURRENT_DATE - 4) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 1, 'Kritis', TRUE) RETURNING id INTO v_bid;
-        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 2, 'Pasar Induk Malang', 'Kritis');
+        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 2, 'Malang', 'Kritis');
 
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_jagung, 'Lahan B', v_lb, v_siti, 72.0, CURRENT_DATE - 5) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 3, 'Cukup', TRUE) RETURNING id INTO v_bid;
-        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 3, 'Pasar Keputran Surabaya', 'Cukup');
+        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 3, 'Surabaya', 'Cukup');
 
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_tomat, 'Greenhouse 1', v_g1, v_andi, 64.5, CURRENT_DATE - 5) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 4, 'Cukup', TRUE) RETURNING id INTO v_bid;
-        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 2, 'Pasar Besar Pasuruan', 'Cukup');
+        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 2, 'Pasuruan', 'Cukup');
 
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_cabai, 'Lahan C', v_lc, v_admin, 58.0, CURRENT_DATE - 3) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 9, 'Segar', TRUE) RETURNING id INTO v_bid;
-        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 2, 'Pasar Induk Sidoarjo', 'Segar');
+        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 2, 'Sidoarjo', 'Segar');
 
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_pisang, 'Kebun 1', v_k1, v_budi, 105.0, CURRENT_DATE - 2) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 5, 'Segar', TRUE) RETURNING id INTO v_bid;
-        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 1, 'Pasar Tanjung Jember', 'Segar');
+        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 1, 'Jember', 'Segar');
 
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_anggur, 'Greenhouse 2', v_g2, v_siti, 49.5, CURRENT_DATE - 2) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 9, 'Segar', TRUE) RETURNING id INTO v_bid;
-        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 1, 'Pasar Bandar Kediri', 'Segar');
+        INSERT INTO pengiriman (batch_id, tanggal_kirim, tujuan, status_kirim) VALUES (v_bid, CURRENT_DATE - 1, 'Kediri', 'Segar');
     END IF;
 END $$;
