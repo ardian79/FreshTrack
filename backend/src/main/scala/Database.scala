@@ -24,7 +24,7 @@ object Database {
     Transactor(ds)
   }
 
-  // Codec ORM Magnum untuk tipe domain, tanggal & enum
+  // Codec ORM Magnum
   given DbCodec[LocalDate] = DbCodec[java.sql.Date].biMap(_.toLocalDate, java.sql.Date.valueOf)
   given DbCodec[Role]      = DbCodec[String].biMap(s => Logic.parseRole(s).getOrElse(Role.PetugasLapangan), _.toString)
   given DbCodec[StatusKesegaran] = DbCodec[String].biMap(
