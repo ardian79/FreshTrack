@@ -44,15 +44,15 @@
                     <h1 class="text-2xl font-bold text-slate-900 tracking-tight">Masuk Akun</h1>
                     <p class="text-sm text-slate-500 mt-1">Gunakan akun Admin Gudang atau Petugas Lapangan.</p>
                 </div>
-                <form id="form-login" class="space-y-4">
+                <form id="form-login" class="space-y-4" novalidate>
                     <div>
                         <label for="login-username" class="block text-xs font-semibold text-slate-700 mb-1.5">Username</label>
-                        <input type="text" id="login-username" autocomplete="username" placeholder="Masukkan username" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                        <input type="text" id="login-username" maxlength="50" autocomplete="username" placeholder="Masukkan username" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                     </div>
                     <div>
                         <label for="login-password" class="block text-xs font-semibold text-slate-700 mb-1.5">Kata Sandi</label>
                         <div class="relative">
-                            <input type="password" id="login-password" autocomplete="current-password" placeholder="Masukkan kata sandi" class="w-full bg-white border border-slate-300 rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                            <input type="password" id="login-password" maxlength="100" autocomplete="current-password" placeholder="Masukkan kata sandi" class="w-full bg-white border border-slate-300 rounded-lg pl-3.5 pr-10 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                             <button type="button" id="btn-toggle-pw" onclick="togglePasswordVisibility()" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-7 h-7 rounded-md text-slate-400 hover:text-slate-700 flex items-center justify-center cursor-pointer" aria-label="Tampilkan kata sandi">
                                 <svg id="icon-eye-open" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
                                 <svg id="icon-eye-closed" class="w-4 h-4 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>
@@ -232,7 +232,7 @@
                             <h2 class="text-xl font-bold text-white tracking-tight">Input Data Panen</h2>
                             <p class="text-sm text-emerald-100/90 mt-0.5">Catat hasil panen yang baru masuk ke gudang.</p>
                         </div>
-                        <form id="form-panen" class="p-6 space-y-5">
+                        <form id="form-panen" class="p-6 space-y-5" novalidate>
                             <div>
                                 <label for="komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Komoditas</label>
                                 <div class="relative" id="dd-komoditas-container">
@@ -265,6 +265,7 @@
                                     <input type="date" id="tanggal-panen" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                                 </div>
                             </div>
+                            <div id="panen-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                             <div class="pt-2">
                                 <button type="submit" class="w-full px-4 py-3 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1" aria-label="Simpan Data Panen">Simpan Data Panen</button>
                             </div>
@@ -489,15 +490,18 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6">
+            <form id="form-kirim" class="p-6 space-y-4" novalidate>
                 <input type="hidden" id="modal-id-batch">
-                <label for="modal-tujuan" class="block text-xs font-medium text-slate-600 mb-1.5">Lokasi Tujuan</label>
-                <input type="text" id="modal-tujuan" placeholder="Contoh: Pasar Induk Caringin" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
-                <div class="flex justify-end gap-2.5 mt-6">
-                    <button type="button" onclick="closeModal('modal-kirim')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
-                    <button type="button" onclick="konfirmasiKirim()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Kirim Sekarang</button>
+                <div>
+                    <label for="modal-tujuan" class="block text-xs font-medium text-slate-600 mb-1.5">Lokasi Tujuan</label>
+                    <input type="text" id="modal-tujuan" maxlength="150" placeholder="Contoh: Pasar Induk Caringin" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
-            </div>
+                <div id="kirim-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
+                <div class="flex justify-end gap-2.5 pt-2">
+                    <button type="button" onclick="closeModal('modal-kirim')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Kirim Sekarang</button>
+                </div>
+            </form>
         </div>
     </div>
     <div id="modal-edit-prioritas" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="title-edit-prioritas" onclick="if(event.target===this)closeModal('modal-edit-prioritas')">
@@ -508,7 +512,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <form id="form-edit-prioritas" class="p-6 space-y-4" novalidate>
                 <input type="hidden" id="edit-id-panen">
                 <div>
                     <label for="edit-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Komoditas</label>
@@ -526,11 +530,12 @@
                     <label for="edit-tanggal-panen" class="block text-xs font-medium text-slate-600 mb-1.5">Tanggal Panen</label>
                     <input type="date" id="edit-tanggal-panen" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                 </div>
+                <div id="edit-prioritas-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-edit-prioritas')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
-                    <button type="button" onclick="simpanEditPrioritas()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Simpan Perubahan</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Simpan Perubahan</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
     <div id="modal-tambah-komoditas" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="title-tambah-komoditas" onclick="if(event.target===this)closeModal('modal-tambah-komoditas')">
@@ -541,15 +546,16 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <form id="form-komoditas" class="p-6 space-y-4">
+            <form id="form-komoditas" class="p-6 space-y-4" novalidate>
                 <div>
                     <label for="nama-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Tanaman</label>
-                    <input type="text" id="nama-komoditas" placeholder="Contoh: Tomat Cherry" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="text" id="nama-komoditas" maxlength="100" placeholder="Contoh: Tomat Cherry" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                     <label for="umur-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Umur Simpan (Hari)</label>
-                    <input type="number" min="1" id="umur-komoditas" placeholder="7" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+                    <input type="number" min="1" max="365" id="umur-komoditas" placeholder="7" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                 </div>
+                <div id="komoditas-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-tambah-komoditas')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800 transition-colors cursor-pointer">Simpan Komoditas</button>
@@ -565,11 +571,12 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <form id="form-lahan" class="p-6 space-y-4">
+            <form id="form-lahan" class="p-6 space-y-4" novalidate>
                 <div>
                     <label for="nama-lahan" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Lahan / Blok</label>
-                    <input type="text" id="nama-lahan" placeholder="Contoh: Greenhouse 3" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="text" id="nama-lahan" maxlength="100" placeholder="Contoh: Greenhouse 3" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
+                <div id="lahan-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-tambah-lahan')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800 transition-colors cursor-pointer">Simpan Lahan</button>
@@ -585,19 +592,20 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <form id="form-user" class="p-6 space-y-4">
+            <form id="form-user" class="p-6 space-y-4" novalidate>
                 <div>
                     <label for="user-nama-lengkap" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Lengkap</label>
-                    <input type="text" id="user-nama-lengkap" placeholder="Contoh: Andi Pratama" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="text" id="user-nama-lengkap" maxlength="100" placeholder="Contoh: Andi Pratama" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                     <label for="user-username" class="block text-xs font-medium text-slate-600 mb-1.5">Username</label>
-                    <input type="text" id="user-username" placeholder="andi" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="text" id="user-username" maxlength="50" placeholder="andi" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                     <label for="user-password" class="block text-xs font-medium text-slate-600 mb-1.5">Kata Sandi Awal</label>
-                    <input type="password" id="user-password" minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="password" id="user-password" minlength="6" maxlength="100" placeholder="Minimal 6 karakter" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
+                <div id="user-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-tambah-user')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>
                     <button type="submit" class="px-4 py-2 bg-emerald-700 text-white text-sm font-semibold rounded-lg hover:bg-emerald-800 transition-colors cursor-pointer">Buat Akun Petugas</button>
@@ -613,21 +621,22 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <form id="form-edit-komoditas" class="p-6 space-y-4" novalidate>
                 <input type="hidden" id="edit-id-komoditas">
                 <div>
                     <label for="edit-nama-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Tanaman</label>
-                    <input type="text" id="edit-nama-komoditas" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="text" id="edit-nama-komoditas" maxlength="100" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
                 <div>
                     <label for="edit-umur-komoditas" class="block text-xs font-medium text-slate-600 mb-1.5">Umur Simpan (Hari)</label>
-                    <input type="number" min="1" id="edit-umur-komoditas" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
+                    <input type="number" min="1" max="365" id="edit-umur-komoditas" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors tabular-nums" required>
                 </div>
+                <div id="edit-komoditas-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-edit-komoditas')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
-                    <button type="button" onclick="simpanEditKomoditas()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Simpan Perubahan</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1">Simpan Perubahan</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
     <div id="modal-edit-lahan" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="title-edit-lahan" onclick="if(event.target===this)closeModal('modal-edit-lahan')">
@@ -638,17 +647,18 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <form id="form-edit-lahan" class="p-6 space-y-4" novalidate>
                 <input type="hidden" id="edit-id-lahan">
                 <div>
                     <label for="edit-nama-lahan" class="block text-xs font-medium text-slate-600 mb-1.5">Nama Lahan / Blok</label>
-                    <input type="text" id="edit-nama-lahan" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="text" id="edit-nama-lahan" maxlength="100" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
+                <div id="edit-lahan-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-edit-lahan')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>
-                    <button type="button" onclick="simpanEditLahan()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer">Simpan Perubahan</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer">Simpan Perubahan</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
     <div id="modal-reset-password" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4" role="dialog" aria-modal="true" aria-labelledby="title-reset-pw" onclick="if(event.target===this)closeModal('modal-reset-password')">
@@ -662,17 +672,18 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <div class="p-6 space-y-4">
+            <form id="form-reset-password" class="p-6 space-y-4" novalidate>
                 <input type="hidden" id="reset-pw-user-id">
                 <div>
                     <label for="reset-pw-input" class="block text-xs font-medium text-slate-600 mb-1.5">Kata Sandi Baru</label>
-                    <input type="password" id="reset-pw-input" minlength="6" placeholder="Minimal 6 karakter" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
+                    <input type="password" id="reset-pw-input" minlength="6" maxlength="100" placeholder="Minimal 6 karakter" class="w-full bg-white border border-slate-300 rounded-lg px-3.5 py-2.5 text-sm text-slate-800 hover:border-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 transition-colors" required>
                 </div>
+                <div id="reset-pw-error" class="hidden text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2" role="alert"></div>
                 <div class="flex justify-end gap-2.5 pt-2">
                     <button type="button" onclick="closeModal('modal-reset-password')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">Batal</button>
-                    <button type="button" onclick="simpanResetPassword()" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer">Simpan Kata Sandi</button>
+                    <button type="submit" class="px-4 py-2 bg-emerald-600 text-white text-sm font-semibold rounded-lg hover:bg-emerald-700 transition-colors cursor-pointer">Simpan Kata Sandi</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 

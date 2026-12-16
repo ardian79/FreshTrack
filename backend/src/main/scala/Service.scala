@@ -50,13 +50,33 @@ object Service {
     }
   )
 
+  private def validasiTeks(raw: String, label: String, max: Int): Either[String, String] = {
+    val clean = raw.trim
+    if clean.isEmpty then Left(s"$label tidak boleh kosong.")
+    else if clean.length > max then Left(s"$label maksimal $max karakter.")
+    else Right(clean)
+  }
+
+  private def validasiPassword(pw: String, label: String = "Kata sandi"): Either[String, String] =
+    if pw.trim.length < 6 then Left(s"$label minimal 6 karakter dan tidak boleh hanya spasi.")
+    else if pw.length > 100 then Left(s"$label maksimal 100 karakter.")
+    else Right(pw)
+
+  private def validasiKomoditas(nama: String, umur: Int): Either[String, String] =
+    for {
+      clean <- validasiTeks(nama, "Nama komoditas", 100)
+      _     <- Either.cond(umur >= 1 && umur <= 365, (), "Umur simpan harus antara 1 sampai 365 hari.")
+    } yield clean
+
   def tambahPetugas(username: String, password: String, namaLengkap: String): Either[String, Unit] = {
     val cleanUser = username.trim.toLowerCase
-    if cleanUser.length < 3 || cleanUser.contains(" ") then Left("Username minimal 3 karakter dan tanpa spasi.")
-    else if password.length < 6 then Left("Kata sandi minimal 6 karakter.")
-    else if namaLengkap.trim.isEmpty then Left("Nama lengkap tidak boleh kosong.")
-    else if Database.cariUserByUsername(cleanUser).isDefined then Left(s"Username '$cleanUser' sudah digunakan.")
-    else Right(Database.simpanUser(cleanUser, password, namaLengkap, Role.PetugasLapangan))
+    for {
+      cleanNama <- validasiTeks(namaLengkap, "Nama lengkap", 100)
+      _         <- Either.cond(cleanUser.length >= 3 && !cleanUser.contains(" "), (), "Username minimal 3 karakter dan tanpa spasi.")
+      _         <- Either.cond(cleanUser.length <= 50, (), "Username maksimal 50 karakter.")
+      _         <- validasiPassword(password)
+      _         <- Either.cond(Database.cariUserByUsername(cleanUser).isEmpty, (), s"Username '$cleanUser' sudah digunakan.")
+    } yield Database.simpanUser(cleanUser, password, cleanNama, Role.PetugasLapangan)
   }
 
   def ubahStatusUser(targetId: Int, isActive: Boolean, actor: AuthenticatedUser): Either[String, Unit] =
@@ -70,8 +90,46 @@ object Service {
       }
 
   def resetPasswordUser(targetId: Int, newPassword: String): Either[String, Unit] =
-    if newPassword.length < 6 then Left("Kata sandi baru minimal 6 karakter.")
-    else Database.cariUserById(targetId).toRight("Pengguna tidak ditemukan.").map(_ => Database.updatePasswordUser(targetId, newPassword))
+    for {
+      _ <- validasiPassword(newPassword, "Kata sandi baru")
+      _ <- Database.cariUserById(targetId).toRight("Pengguna tidak ditemukan.")
+    } yield Database.updatePasswordUser(targetId, newPassword)
+
+  // Master Komoditas
+  def tambahKomoditas(nama: String, umur: Int): Either[String, Unit] =
+    for {
+      clean <- validasiKomoditas(nama, umur)
+      _     <- Either.cond(!Database.komoditasNamaExists(clean), (), s"Komoditas '$clean' sudah terdaftar.")
+    } yield Database.simpanKomoditas(clean, umur)
+
+  def updateKomoditas(id: Int, nama: String, umur: Int): Either[String, Unit] =
+    for {
+      clean <- validasiKomoditas(nama, umur)
+      _     <- Database.cariKomoditasById(id).toRight("Komoditas tidak ditemukan atau sudah dihapus.")
+      _     <- Either.cond(!Database.komoditasNamaExists(clean, onlyActive = false, excludeId = id), (), s"Nama komoditas '$clean' sudah digunakan.")
+    } yield Database.updateKomoditas(id, clean, umur)
+
+  def hapusKomoditas(id: Int): Either[String, Unit] =
+    Database.cariKomoditasById(id).toRight("Komoditas tidak ditemukan atau sudah dihapus.")
+      .map(_ => Database.softDeleteKomoditas(id))
+
+  // Master Lahan
+  def tambahLahan(nama: String): Either[String, Unit] =
+    for {
+      clean <- validasiTeks(nama, "Nama lahan", 100)
+      _     <- Either.cond(!Database.lahanNamaExists(clean), (), s"Lahan '$clean' sudah terdaftar.")
+    } yield Database.simpanLahan(clean)
+
+  def updateLahan(id: Int, nama: String): Either[String, Unit] =
+    for {
+      clean <- validasiTeks(nama, "Nama lahan", 100)
+      _     <- Database.cariLahanById(id).toRight("Lahan tidak ditemukan atau sudah dihapus.")
+      _     <- Either.cond(!Database.lahanNamaExists(clean, onlyActive = false, excludeId = id), (), s"Nama lahan '$clean' sudah digunakan.")
+    } yield Database.updateLahan(id, clean)
+
+  def hapusLahan(id: Int): Either[String, Unit] =
+    Database.cariLahanById(id).toRight("Lahan tidak ditemukan atau sudah dihapus.")
+      .map(_ => Database.softDeleteLahan(id))
 
   // Sinkronisasi Batch
   def sinkronisasiBatchHariIni(): (List[Batch], Map[Int, Panen]) = {
@@ -84,17 +142,26 @@ object Service {
   }
 
   // Panen
+  private def validasiInputPanen(berat: Double, tanggal: LocalDate): Either[String, Unit] =
+    if berat.isNaN || berat.isInfinite || berat <= 0 then Left("Berat panen harus lebih dari 0 Kg.")
+    else if tanggal.isAfter(LocalDate.now()) then Left("Tanggal panen tidak boleh melebihi hari ini.")
+    else Right(())
+
   def tambahPanenBaru(komoditasId: Int, lahanId: Int, berat: Double, tanggal: LocalDate, actor: AuthenticatedUser): Either[String, Unit] =
-    cariKomoditasDanLahan(komoditasId, lahanId).map { (k, l) =>
-      val sisa = Logic.hitungSisaUmur(tanggal, k.umurSimpanHari, LocalDate.now())
-      Database.simpanPanenDanBatch(k.id, l.id, l.nama, actor.id, berat, tanggal, sisa, Logic.tentukanStatus(sisa, k.umurSimpanHari))
+    validasiInputPanen(berat, tanggal).flatMap { _ =>
+      cariKomoditasDanLahan(komoditasId, lahanId).map { (k, l) =>
+        val sisa = Logic.hitungSisaUmur(tanggal, k.umurSimpanHari, LocalDate.now())
+        Database.simpanPanenDanBatch(k.id, l.id, l.nama, actor.id, berat, tanggal, sisa, Logic.tentukanStatus(sisa, k.umurSimpanHari))
+      }
     }
 
   def updatePanen(idPanen: Int, komoditasId: Int, lahanId: Int, berat: Double, tanggal: LocalDate, actor: AuthenticatedUser): Either[String, Unit] =
-    withEditablePanen(idPanen, actor) { (_, _) =>
-      cariKomoditasDanLahan(komoditasId, lahanId).map { (k, l) =>
-        val sisa = Logic.hitungSisaUmur(tanggal, k.umurSimpanHari, LocalDate.now())
-        Database.updatePanen(idPanen, k.id, l.id, l.nama, berat, tanggal, sisa, Logic.tentukanStatus(sisa, k.umurSimpanHari))
+    validasiInputPanen(berat, tanggal).flatMap { _ =>
+      withEditablePanen(idPanen, actor) { (_, _) =>
+        cariKomoditasDanLahan(komoditasId, lahanId).map { (k, l) =>
+          val sisa = Logic.hitungSisaUmur(tanggal, k.umurSimpanHari, LocalDate.now())
+          Database.updatePanen(idPanen, k.id, l.id, l.nama, berat, tanggal, sisa, Logic.tentukanStatus(sisa, k.umurSimpanHari))
+        }
       }
     }
 
@@ -181,17 +248,18 @@ object Service {
   }
 
   // Pengiriman
-  def eksekusiPengiriman(idBatch: Int, tujuan: String, tanggalKirim: LocalDate): Either[String, Batch] = {
-    val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
-    semuaBatch.find(_.id == idBatch).toRight("Batch tidak ditemukan.").flatMap { batch =>
-      Logic.validasiPengiriman(batch).flatMap { validBatch =>
-        val statusKirim = mapPanen.get(validBatch.idPanen).map { p =>
-          Logic.tentukanStatus(Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, tanggalKirim), p.umurSimpanHari).toString
-        }.getOrElse(validBatch.status.toString)
-        Either.cond(Database.catatPengiriman(validBatch.id, tanggalKirim, tujuan, statusKirim), validBatch, "Gagal menyimpan pengiriman.")
-      }
-    }
-  }
+  def eksekusiPengiriman(idBatch: Int, tujuan: String, tanggalKirim: LocalDate): Either[String, Batch] =
+    for {
+      cleanTujuan <- validasiTeks(tujuan, "Lokasi tujuan", 150)
+      _           <- Either.cond(!tanggalKirim.isAfter(LocalDate.now()), (), "Tanggal pengiriman tidak boleh melebihi hari ini.")
+      (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
+      batch       <- semuaBatch.find(_.id == idBatch).toRight("Batch tidak ditemukan.")
+      validBatch  <- Logic.validasiPengiriman(batch)
+      statusKirim = mapPanen.get(validBatch.idPanen)
+        .map(p => Logic.tentukanStatus(Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, tanggalKirim), p.umurSimpanHari).toString)
+        .getOrElse(validBatch.status.toString)
+      _           <- Either.cond(Database.catatPengiriman(validBatch.id, tanggalKirim, cleanTujuan, statusKirim), (), "Gagal menyimpan pengiriman.")
+    } yield validBatch
 
   // Riwayat
   def getRiwayatDanRekap(

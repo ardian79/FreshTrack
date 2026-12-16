@@ -36,12 +36,51 @@ function notify(msg, isError = false) {
     toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
+const setErr = (id, msg = '', focusId) => {
+    const el = $(id);
+    if (!el) return msg && notify(msg, true);
+    el.textContent = msg;
+    el.classList.toggle('hidden', !msg);
+    if (msg && focusId) $(focusId)?.focus();
+};
+
+const safeLoad = (fn, fallback) => async () => {
+    try { await fn(); } catch (e) { notify(e.message || fallback, true); }
+};
+
+function validatePanen(komoditasId, lahanId, berat, tanggal, beratId, tanggalId) {
+    if (!komoditasId || isNaN(komoditasId)) return ['Silakan pilih komoditas terlebih dahulu.'];
+    if (!lahanId || isNaN(lahanId)) return ['Silakan pilih asal lahan terlebih dahulu.'];
+    if (isNaN(berat) || berat <= 0) return ['Berat panen harus lebih dari 0 Kg.', beratId];
+    if (!tanggal) return ['Tanggal panen wajib diisi.', tanggalId];
+    if (tanggal > today()) return ['Tanggal panen tidak boleh melebihi hari ini.', tanggalId];
+    return null;
+}
+
+function validateKomoditas(nama, umur, namaId, umurId) {
+    if (!nama) return ['Nama komoditas tidak boleh kosong.', namaId];
+    if (nama.length > 100) return ['Nama komoditas maksimal 100 karakter.', namaId];
+    if (isNaN(umur) || umur < 1 || umur > 365) return ['Umur simpan harus antara 1 sampai 365 hari.', umurId];
+    return null;
+}
+
+function validateLahan(nama, namaId) {
+    if (!nama) return ['Nama lahan tidak boleh kosong.', namaId];
+    if (nama.length > 100) return ['Nama lahan maksimal 100 karakter.', namaId];
+    return null;
+}
+
 async function api(url, body, method = body !== undefined ? 'POST' : 'GET', skipAuthRedirect = false) {
     const headers = {};
     const token = localStorage.getItem(TOKEN_KEY);
     if (token) headers['Authorization'] = `Bearer ${token}`;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    const res = await fetch(url, body !== undefined ? { method, headers, body: JSON.stringify(body) } : { method, headers });
+    let res;
+    try {
+        res = await fetch(url, body !== undefined ? { method, headers, body: JSON.stringify(body) } : { method, headers });
+    } catch {
+        throw new Error('Tidak dapat terhubung ke server. Pastikan server backend sedang berjalan.');
+    }
     if (res.status === 401 && !skipAuthRedirect) {
         localStorage.removeItem(TOKEN_KEY);
         currentUser = null;
@@ -49,8 +88,10 @@ async function api(url, body, method = body !== undefined ? 'POST' : 'GET', skip
     }
     if (!res.ok) {
         const txt = await res.text();
-        let msg = txt || res.statusText;
-        try { msg = JSON.parse(txt).pesan || msg; } catch {}
+        let msg = 'Terjadi kesalahan pada server.';
+        try { msg = JSON.parse(txt).pesan || msg; } catch {
+            if (txt && txt.length < 180 && !txt.includes('<html')) msg = txt;
+        }
         throw new Error(msg);
     }
     return res.json();
@@ -66,7 +107,12 @@ const emptyState = (pesan, cols = 7, withImg = true) => `<tr><td colspan="${cols
     ${withImg ? `<img src="./images/empty.png" alt="Kosong" class="w-20 h-20 mx-auto mb-3 opacity-55 grayscale" onerror="this.src='https://placehold.co/100x100/e2e8f0/94a3b8?text=Empty'">` : ''}
     <p class="text-slate-500 text-sm">${escHtml(pesan)}</p></td></tr>`;
 const formatDate = d => d ? new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
-const openModal = (id, focusId) => { $(id).classList.remove('hidden'); if (focusId) setTimeout(() => $(focusId)?.focus(), 80); };
+const openModal = (id, focusId) => {
+    const modal = $(id);
+    modal.querySelectorAll('[role="alert"]').forEach(el => { el.textContent = ''; el.classList.add('hidden'); });
+    modal.classList.remove('hidden');
+    if (focusId) setTimeout(() => $(focusId)?.focus(), 80);
+};
 const closeModal = id => $(id).classList.add('hidden');
 const actionBtn = (hoverCls, fn, label, icon) => `<button type="button" class="w-8 h-8 text-slate-500 ${hoverCls} rounded-lg transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600" onclick="${fn}" title="${escHtml(label)}" aria-label="${escHtml(label)}">${icon}</button>`;
 
@@ -171,7 +217,7 @@ function wrapLabel(label) {
     }, []);
 }
 
-async function loadDashboard() {
+const loadDashboard = safeLoad(async () => {
     if (currentUser?.role !== 'AdminGudang') return;
     const res = await api('/api/dashboard');
     $('dash-total-berat').textContent = parseFloat(res.totalBeratGudang || 0).toFixed(1);
@@ -214,9 +260,9 @@ async function loadDashboard() {
             }
         }
     });
-}
+}, 'Gagal memuat data dashboard.');
 
-async function loadKomoditasOptions() {
+const loadKomoditasOptions = safeLoad(async () => {
     const data = await api('/api/komoditas');
     cachedKomoditas = data;
     $('dd-komoditas-list').innerHTML = data.map(k =>
@@ -234,9 +280,9 @@ async function loadKomoditasOptions() {
                     </div></td></tr>`).join('')
             : emptyState('Belum ada master komoditas.', 3, false);
     }
-}
+}, 'Gagal memuat daftar komoditas.');
 
-async function loadLahanOptions() {
+const loadLahanOptions = safeLoad(async () => {
     const data = await api('/api/lahan');
     cachedLahan = data;
     renderLahanDd('dd-lahan-list', 'lahan', data, false);
@@ -254,9 +300,9 @@ async function loadLahanOptions() {
                     </div></td></tr>`).join('')
             : emptyState('Belum ada master lahan.', 3, false);
     }
-}
+}, 'Gagal memuat daftar lahan.');
 
-async function loadPanenSaya() {
+const loadPanenSaya = safeLoad(async () => {
     const res = await api('/api/panen/saya');
     renderKpiCards('rekap-panen-saya', [
         ['Total Input Saya', `${res.totalInput} <span class="text-sm font-medium text-slate-500">Batch</span>`, 'bg-slate-400', 'text-slate-900'],
@@ -276,9 +322,9 @@ async function loadPanenSaya() {
                 <td class="px-5 py-3.5 text-center whitespace-nowrap">${i.sudahDikirim ? '<span class="text-xs text-slate-400 font-medium">Terkunci</span>' : `<div class="flex items-center justify-center gap-1">${actionBtn('hover:text-amber-700 hover:bg-amber-50', `editPrioritas(${i.idPanen}, ${i.komoditasId}, ${i.lahanId}, ${i.berat}, '${i.tanggalPanen}')`, 'Edit panen', ICON.edit)}${actionBtn('hover:text-red-700 hover:bg-red-50', `hapusPrioritas(${i.idPanen})`, 'Hapus panen', ICON.trash)}</div>`}</td>
             </tr>`).join('')
         : emptyState('Anda belum mencatat data panen. Silakan catat melalui menu Input Panen.', 6, false);
-}
+}, 'Gagal memuat data panen Anda.');
 
-async function loadPrioritas() {
+const loadPrioritas = safeLoad(async () => {
     if (currentUser?.role !== 'AdminGudang') return;
     const lahanId = $('filter-prioritas-lahan')?.value;
     const data = await api(lahanId ? `/api/prioritas?lahanId=${encodeURIComponent(lahanId)}` : '/api/prioritas');
@@ -297,9 +343,9 @@ async function loadPrioritas() {
                     ${actionBtn('hover:text-red-700 hover:bg-red-50', `hapusPrioritas(${i.idPanen})`, 'Hapus panen', ICON.trash)}
                 </div></td></tr>`).join('')
         : emptyState('Seluruh komoditas telah terdistribusi dengan baik.', 8);
-}
+}, 'Gagal memuat antrean distribusi.');
 
-async function loadRiwayat() {
+const loadRiwayat = safeLoad(async () => {
     if (currentUser?.role !== 'AdminGudang') return;
     const q = new URLSearchParams();
     const bulan = $('filter-bulan').value, status = $('filter-status').value, tujuan = $('filter-tujuan').value, lahanId = $('filter-riwayat-lahan').value;
@@ -327,9 +373,9 @@ async function loadRiwayat() {
                 <td class="px-5 py-3.5 text-center">${badgeStatus(i.statusKesegaran)}</td>
             </tr>`).join('')
         : emptyState('Belum ada riwayat pengiriman untuk filter ini.', 7, false);
-}
+}, 'Gagal memuat riwayat distribusi.');
 
-async function loadUsers() {
+const loadUsers = safeLoad(async () => {
     if (currentUser?.role !== 'AdminGudang') return;
     const users = await api('/api/users');
     $('tabel-users').innerHTML = users.length
@@ -348,7 +394,7 @@ async function loadUsers() {
                     </div></td></tr>`;
             }).join('')
         : emptyState('Belum ada data pengguna.', 5, false);
-}
+}, 'Gagal memuat daftar petugas.');
 
 function toggleDropdown(id) {
     const open = $(id).classList.contains('hidden');
@@ -370,19 +416,20 @@ function kirimBarang(idBatch, nama) {
     $('modal-id-batch').value = idBatch;
     $('modal-komoditas-teks').textContent = `Kirim ${nama} ke tujuan distribusi`;
     $('modal-tujuan').value = '';
-    openModal('modal-kirim');
-    setTimeout(() => $('modal-tujuan').focus(), 100);
+    openModal('modal-kirim', 'modal-tujuan');
 }
 
 async function konfirmasiKirim() {
+    setErr('kirim-error');
     const tujuan = $('modal-tujuan').value.trim();
-    if (!tujuan) { notify('Lokasi tujuan wajib diisi.', true); return $('modal-tujuan').focus(); }
+    if (!tujuan) return setErr('kirim-error', 'Lokasi tujuan pengiriman wajib diisi.', 'modal-tujuan');
+    if (tujuan.length > 150) return setErr('kirim-error', 'Lokasi tujuan maksimal 150 karakter.', 'modal-tujuan');
     try {
         await api('/api/kirim', { idBatch: parseInt($('modal-id-batch').value), tujuan, tanggalKirim: today() });
         closeModal('modal-kirim');
         notify('Pengiriman berhasil dicatat.');
         loadPrioritas(); loadDashboard();
-    } catch (e) { notify('Gagal: ' + (e.message || 'Terjadi kesalahan sistem'), true); }
+    } catch (e) { setErr('kirim-error', e.message || 'Gagal mencatat pengiriman.'); }
 }
 
 const refreshPanenViews = () => currentUser?.role === 'AdminGudang' ? (loadPrioritas(), loadDashboard()) : loadPanenSaya();
@@ -395,21 +442,22 @@ async function editPrioritas(idPanen, komoditasId, lahanId, berat, tanggalPanen)
     $('edit-lahan').value = String(lahanId || '');
     $('edit-berat').value = berat;
     $('edit-tanggal-panen').value = tanggalPanen;
-    openModal('modal-edit-prioritas');
+    $('edit-tanggal-panen').max = today();
+    openModal('modal-edit-prioritas', 'edit-berat');
 }
 
 async function simpanEditPrioritas() {
+    setErr('edit-prioritas-error');
     const komoditasId = parseInt($('edit-komoditas').value), lahanId = parseInt($('edit-lahan').value);
     const berat = parseFloat($('edit-berat').value), tanggal = $('edit-tanggal-panen').value;
-    if (isNaN(komoditasId) || isNaN(lahanId) || isNaN(berat) || berat <= 0 || !tanggal) {
-        return notify('Pastikan komoditas, lahan, berat (>0), dan tanggal terisi dengan benar.', true);
-    }
+    const err = validatePanen(komoditasId, lahanId, berat, tanggal, 'edit-berat', 'edit-tanggal-panen');
+    if (err) return setErr('edit-prioritas-error', ...err);
     try {
         await api('/api/panen/update', { idPanen: parseInt($('edit-id-panen').value), komoditasId, lahanId, berat, tanggal });
         closeModal('modal-edit-prioritas');
         notify('Data panen diperbarui.');
         refreshPanenViews();
-    } catch (e) { notify('Error: ' + (e.message || 'Gagal menyimpan perubahan.'), true); }
+    } catch (e) { setErr('edit-prioritas-error', e.message || 'Gagal menyimpan perubahan.'); }
 }
 
 async function hapusPrioritas(idPanen) {
@@ -423,16 +471,18 @@ async function hapusPrioritas(idPanen) {
 
 function editKomoditas(id, nama, umur) {
     $('edit-id-komoditas').value = id; $('edit-nama-komoditas').value = nama; $('edit-umur-komoditas').value = umur;
-    openModal('modal-edit-komoditas');
+    openModal('modal-edit-komoditas', 'edit-nama-komoditas');
 }
 
 async function simpanEditKomoditas() {
+    setErr('edit-komoditas-error');
     const nama = $('edit-nama-komoditas').value.trim(), umur = parseInt($('edit-umur-komoditas').value);
-    if (!nama || isNaN(umur) || umur <= 0) return notify('Pastikan nama terisi dan umur minimal 1 hari.', true);
+    const err = validateKomoditas(nama, umur, 'edit-nama-komoditas', 'edit-umur-komoditas');
+    if (err) return setErr('edit-komoditas-error', ...err);
     try {
         await api('/api/komoditas/update', { id: parseInt($('edit-id-komoditas').value), nama, umur });
         closeModal('modal-edit-komoditas'); notify('Master komoditas diperbarui.'); loadKomoditasOptions();
-    } catch (e) { notify('Gagal menyimpan komoditas: ' + e.message, true); }
+    } catch (e) { setErr('edit-komoditas-error', e.message || 'Gagal menyimpan komoditas.'); }
 }
 
 async function hapusKomoditas(id) {
@@ -443,16 +493,18 @@ async function hapusKomoditas(id) {
 
 function editLahan(id, nama) {
     $('edit-id-lahan').value = id; $('edit-nama-lahan').value = nama;
-    openModal('modal-edit-lahan');
+    openModal('modal-edit-lahan', 'edit-nama-lahan');
 }
 
 async function simpanEditLahan() {
+    setErr('edit-lahan-error');
     const nama = $('edit-nama-lahan').value.trim();
-    if (!nama) return notify('Nama lahan tidak boleh kosong.', true);
+    const err = validateLahan(nama, 'edit-nama-lahan');
+    if (err) return setErr('edit-lahan-error', ...err);
     try {
         await api('/api/lahan/update', { id: parseInt($('edit-id-lahan').value), nama });
         closeModal('modal-edit-lahan'); notify('Master lahan diperbarui.'); loadLahanOptions();
-    } catch (e) { notify('Gagal menyimpan lahan: ' + e.message, true); }
+    } catch (e) { setErr('edit-lahan-error', e.message || 'Gagal menyimpan lahan.'); }
 }
 
 async function hapusLahan(id) {
@@ -473,85 +525,105 @@ function bukaResetPassword(id, nama) {
     $('reset-pw-user-id').value = id;
     $('reset-pw-user-teks').textContent = `Atur ulang kata sandi untuk ${nama}`;
     $('reset-pw-input').value = '';
-    openModal('modal-reset-password');
-    setTimeout(() => $('reset-pw-input').focus(), 100);
+    openModal('modal-reset-password', 'reset-pw-input');
 }
 
 async function simpanResetPassword() {
+    setErr('reset-pw-error');
     const password = $('reset-pw-input').value;
-    if (password.length < 6) return notify('Kata sandi baru minimal 6 karakter.', true);
+    if (password.trim().length < 6) return setErr('reset-pw-error', 'Kata sandi baru minimal 6 karakter dan tidak boleh hanya spasi.', 'reset-pw-input');
+    if (password.length > 100) return setErr('reset-pw-error', 'Kata sandi baru maksimal 100 karakter.', 'reset-pw-input');
     try {
         await api('/api/users/reset-password', { id: parseInt($('reset-pw-user-id').value), password });
         closeModal('modal-reset-password'); notify('Kata sandi berhasil direset.');
-    } catch (e) { notify('Gagal reset kata sandi: ' + e.message, true); }
+    } catch (e) { setErr('reset-pw-error', e.message || 'Gagal reset kata sandi.'); }
 }
 
 $('tanggal-panen').value = today();
+$('tanggal-panen').max = today();
+$('edit-tanggal-panen').max = today();
 $('dash-today-label').textContent = `Operasional Gudang · ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
 $('dd-bulan-list').innerHTML = BULAN.map((b, i) => `<li class="${DD_OPT}" role="option" onclick="selectOption('bulan', '${i || ''}', '${b}')">${b}</li>`).join('');
 $('dd-status-list').innerHTML = STATUS_OPTS.map((s, i) => `<li class="${DD_OPT}" role="option" onclick="selectOption('status', '${i ? s : ''}', '${s}')">${s}</li>`).join('');
 
+[['form-kirim', konfirmasiKirim], ['form-edit-prioritas', simpanEditPrioritas], ['form-edit-komoditas', simpanEditKomoditas], ['form-edit-lahan', simpanEditLahan], ['form-reset-password', simpanResetPassword]]
+    .forEach(([id, fn]) => $(id).addEventListener('submit', e => { e.preventDefault(); fn(); }));
+
 $('form-login').addEventListener('submit', async e => {
     e.preventDefault();
-    const errEl = $('login-error'), btn = $('btn-login');
-    errEl.classList.add('hidden'); btn.disabled = true; btn.textContent = 'Memproses...';
+    setErr('login-error');
+    const username = $('login-username').value.trim(), password = $('login-password').value;
+    if (!username) return setErr('login-error', 'Username wajib diisi.', 'login-username');
+    if (!password) return setErr('login-error', 'Kata sandi wajib diisi.', 'login-password');
+    const btn = $('btn-login');
+    btn.disabled = true; btn.textContent = 'Memproses...';
     try {
-        const res = await api('/api/login', { username: $('login-username').value.trim(), password: $('login-password').value }, 'POST', true);
+        const res = await api('/api/login', { username, password }, 'POST', true);
         localStorage.setItem(TOKEN_KEY, res.token);
         applyRoleUI(res.user);
         showPage(res.user.role === 'AdminGudang' ? 'dashboard' : 'input');
         notify(`Selamat datang, ${res.user.namaLengkap}!`);
     } catch (err) {
-        errEl.textContent = err.message || 'Gagal masuk ke sistem.';
-        errEl.classList.remove('hidden');
+        setErr('login-error', err.message || 'Gagal masuk ke sistem.');
     } finally { btn.disabled = false; btn.textContent = 'Masuk'; }
 });
 
 $('form-panen').addEventListener('submit', async e => {
     e.preventDefault();
-    const komoditasId = $('komoditas').value, lahanId = $('lahan-id').value, berat = parseFloat($('berat').value);
-    if (!komoditasId) return notify('Silakan pilih komoditas terlebih dahulu.', true);
-    if (!lahanId) return notify('Silakan pilih asal lahan terlebih dahulu.', true);
-    if (isNaN(berat) || berat <= 0) return notify('Berat harus lebih dari 0 Kg.', true);
+    setErr('panen-error');
+    const komoditasId = parseInt($('komoditas').value), lahanId = parseInt($('lahan-id').value);
+    const berat = parseFloat($('berat').value), tanggal = $('tanggal-panen').value;
+    const err = validatePanen(komoditasId, lahanId, berat, tanggal, 'berat', 'tanggal-panen');
+    if (err) return setErr('panen-error', ...err);
     try {
-        await api('/api/panen', { komoditasId: parseInt(komoditasId), lahanId: parseInt(lahanId), berat, tanggal: $('tanggal-panen').value });
+        await api('/api/panen', { komoditasId, lahanId, berat, tanggal });
         e.target.reset();
         resetDd('komoditas', 'dd-komoditas-text', '-- Pilih Komoditas --');
         resetDd('lahan-id', 'dd-lahan-text', '-- Pilih Lahan --');
         $('tanggal-panen').value = today();
         notify('Data panen tersimpan.');
         if (currentUser?.role === 'AdminGudang') showPage('prioritas');
-    } catch (err) { notify('Gagal menyimpan panen: ' + err.message, true); }
+    } catch (err) { setErr('panen-error', err.message || 'Gagal menyimpan data panen.'); }
 });
 
 $('form-komoditas').addEventListener('submit', async e => {
     e.preventDefault();
-    const umur = parseInt($('umur-komoditas').value);
-    if (isNaN(umur) || umur <= 0) return notify('Umur simpan harus minimal 1 hari.', true);
+    setErr('komoditas-error');
+    const nama = $('nama-komoditas').value.trim(), umur = parseInt($('umur-komoditas').value);
+    const err = validateKomoditas(nama, umur, 'nama-komoditas', 'umur-komoditas');
+    if (err) return setErr('komoditas-error', ...err);
     try {
-        await api('/api/komoditas', { nama: $('nama-komoditas').value.trim(), umur });
+        await api('/api/komoditas', { nama, umur });
         e.target.reset(); closeModal('modal-tambah-komoditas'); notify('Komoditas baru ditambahkan.'); loadKomoditasOptions();
-    } catch (err) { notify('Gagal menyimpan komoditas: ' + err.message, true); }
+    } catch (err) { setErr('komoditas-error', err.message || 'Gagal menyimpan komoditas.'); }
 });
 
 $('form-lahan').addEventListener('submit', async e => {
     e.preventDefault();
+    setErr('lahan-error');
     const nama = $('nama-lahan').value.trim();
-    if (!nama) return notify('Nama lahan tidak boleh kosong.', true);
+    const err = validateLahan(nama, 'nama-lahan');
+    if (err) return setErr('lahan-error', ...err);
     try {
         await api('/api/lahan', { nama });
         e.target.reset(); closeModal('modal-tambah-lahan'); notify('Lahan baru ditambahkan.'); loadLahanOptions();
-    } catch (err) { notify('Gagal menyimpan lahan: ' + err.message, true); }
+    } catch (err) { setErr('lahan-error', err.message || 'Gagal menyimpan lahan.'); }
 });
 
 $('form-user').addEventListener('submit', async e => {
     e.preventDefault();
+    setErr('user-error');
     const namaLengkap = $('user-nama-lengkap').value.trim(), username = $('user-username').value.trim(), password = $('user-password').value;
-    if (!namaLengkap || !username || password.length < 6) return notify('Lengkapi nama, username, dan kata sandi minimal 6 karakter.', true);
+    if (!namaLengkap) return setErr('user-error', 'Nama lengkap tidak boleh kosong.', 'user-nama-lengkap');
+    if (namaLengkap.length > 100) return setErr('user-error', 'Nama lengkap maksimal 100 karakter.', 'user-nama-lengkap');
+    if (username.length < 3 || username.includes(' ')) return setErr('user-error', 'Username minimal 3 karakter dan tanpa spasi.', 'user-username');
+    if (username.length > 50) return setErr('user-error', 'Username maksimal 50 karakter.', 'user-username');
+    if (password.trim().length < 6) return setErr('user-error', 'Kata sandi minimal 6 karakter dan tidak boleh hanya spasi.', 'user-password');
+    if (password.length > 100) return setErr('user-error', 'Kata sandi maksimal 100 karakter.', 'user-password');
     try {
         await api('/api/users', { namaLengkap, username, password });
         e.target.reset(); closeModal('modal-tambah-user'); notify('Akun petugas lapangan berhasil dibuat.'); loadUsers();
-    } catch (err) { notify('Gagal membuat akun: ' + err.message, true); }
+    } catch (err) { setErr('user-error', err.message || 'Gagal membuat akun petugas.'); }
 });
 
 window.addEventListener('click', e => DROPDOWNS.forEach(d => { if (!e.target.closest(`#${d}-container`)) setDd(d, false); }));

@@ -81,6 +81,12 @@ object Database {
     sql"SELECT id, nama, is_deleted FROM lahan WHERE id = $id AND is_deleted = FALSE".query[Lahan].run().headOption
   }
 
+  def lahanNamaExists(nama: String, onlyActive: Boolean = true, excludeId: Int = 0): Boolean = read {
+    val clean = nama.trim
+    sql"SELECT COUNT(*) FROM lahan WHERE LOWER(TRIM(nama)) = LOWER($clean) AND (NOT $onlyActive OR is_deleted = FALSE) AND id <> $excludeId"
+      .query[Long].run().headOption.exists(_ > 0)
+  }
+
   def simpanLahan(nama: String): Unit = write {
     sql"INSERT INTO lahan (nama) VALUES (${nama.trim}) ON CONFLICT (nama) DO UPDATE SET is_deleted = FALSE".update.run()
   }
@@ -97,6 +103,17 @@ object Database {
   def ambilSemuaKomoditas(): List[Komoditas] = read {
     sql"SELECT id, nama, umur_simpan_hari, is_deleted FROM komoditas WHERE is_deleted = FALSE ORDER BY nama ASC"
       .query[Komoditas].run().toList
+  }
+
+  def cariKomoditasById(id: Int): Option[Komoditas] = read {
+    sql"SELECT id, nama, umur_simpan_hari, is_deleted FROM komoditas WHERE id = $id AND is_deleted = FALSE"
+      .query[Komoditas].run().headOption
+  }
+
+  def komoditasNamaExists(nama: String, onlyActive: Boolean = true, excludeId: Int = 0): Boolean = read {
+    val clean = nama.trim
+    sql"SELECT COUNT(*) FROM komoditas WHERE LOWER(TRIM(nama)) = LOWER($clean) AND (NOT $onlyActive OR is_deleted = FALSE) AND id <> $excludeId"
+      .query[Long].run().headOption.exists(_ > 0)
   }
 
   def simpanKomoditas(nama: String, umurSimpanHari: Int): Unit = write {

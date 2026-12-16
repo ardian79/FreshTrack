@@ -4,11 +4,11 @@ import java.time.LocalDate
 
 // Immutability (ADT enum)
 enum StatusKesegaran:
-  case Segar, Cukup, Kritis
+    case Segar, Cukup, Kritis
 
 // Immutability (ADT enum)
 enum Role:
-  case AdminGudang, PetugasLapangan
+    case AdminGudang, PetugasLapangan
 
 // Immutability
 case class Komoditas(
