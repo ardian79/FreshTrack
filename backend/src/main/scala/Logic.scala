@@ -17,7 +17,7 @@ object Logic {
       else if rasio <= 0.67 then Cukup
       else Segar
 
-  // Immutability
+  // Immutability - Immutable Map
   private val bobotUrgensi: Map[StatusKesegaran, Int] = Map(
     Kritis -> 1,
     Cukup  -> 2,
@@ -63,7 +63,7 @@ object Logic {
       .filter(b => !b.sudahDikirim)
       .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
 
-  // Pure Function - Function Chaining - Lambda Expression
+  // Pure Function - Function Chaining - Lambda Expression - Operasi Koleksi Fungsional
   def ambilPrioritasUtama(batches: List[Batch], jumlah: Int): List[Batch] =
     batches
       .filter(b => !b.sudahDikirim)
@@ -74,36 +74,35 @@ object Logic {
   def filterBatchKritis(batches: List[Batch]): List[Batch] =
     batches.filter(b => !b.sudahDikirim && b.status == Kritis)
 
-  // Pure Function
+  // Pure Function - Either
   def validasiPengiriman(batch: Batch): Either[String, Batch] =
     if batch.sudahDikirim then
       Left("Batch sudah pernah dikirim sebelumnya.")
     else
       Right(batch)
 
-  // Pure Function - Operasi Koleksi Fungsional
+  // Pure Function - Operasi Koleksi Fungsional (Partition)
   def pisahkanStatusKirim(batches: List[Batch]): (List[Batch], List[Batch]) =
     batches.partition(b => !b.sudahDikirim)
 
-  // Pure Function - Function Chaining - Operasi Koleksi Fungsional - Lambda Expression
+  // Pure Function - Function Chaining - Lambda Expression - Operasi Koleksi Fungsional
   def rekapStatus(batches: List[Batch]): Map[StatusKesegaran, Int] =
     batches
       .groupBy(b => b.status)
       .map((status, daftar) => (status, daftar.size))
 
-  // Pure Function - Operasi Koleksi Fungsional
+  // Pure Function - Fold Left - Operasi Koleksi Fungsional
   def hitungTotalBerat(batches: List[Batch], mapPanen: Map[Int, Panen]): Double =
     batches.foldLeft(0.0) { (total, batch) =>
       val berat = mapPanen.get(batch.idPanen).map(_.beratKg).getOrElse(0.0)
       total + berat
     }
 
-  // Higher-Order Function
+  // Higher-Order Function - Lambda Expression - Operasi Koleksi Fungsional
   def prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A): List[A] =
     batches.map(b => f(b))
 
-  // Pure Function - Tail Rekursi
-  @tailrec
+  // Pure Function - Tail Rekursi - Pattern Matching - Option
   def telusuriRiwayat(
       daftarPengiriman: List[Pengiriman],
       filterBulan: Option[Int],
@@ -119,7 +118,7 @@ object Logic {
         else telusuriRiwayat(tail, filterBulan, filterTujuan, akumulator)
     }
 
-  // Pure Function - Tail Rekursi
+  // Pure Function - Tail Rekursi - Pattern Matching - Option
   def cariBatchTertua(batches: List[Batch]): Option[Batch] = {
     val aktif = batches.filter(b => !b.sudahDikirim)
 
@@ -138,16 +137,16 @@ object Logic {
     }
   }
 
-  // Pure Function
+  // Pure Function - Option - Lambda Expression - Operasi Koleksi Fungsional
   def parseRole(raw: String): Option[Role] =
     Role.values.find(_.toString.equalsIgnoreCase(raw.trim))
 
-  // Pure Function
+  // Pure Function - Either
   def validasiAksesRole(user: AuthenticatedUser, allowedRoles: Set[Role]): Either[String, AuthenticatedUser] =
     if allowedRoles.contains(user.role) then Right(user)
     else Left("Anda tidak memiliki izin akses untuk fitur ini.")
 
-  // Pure Function
+  // Pure Function - Either - Option
   def validasiHakUbahPanen(user: AuthenticatedUser, panen: Panen, batch: Batch): Either[String, Panen] =
     if batch.sudahDikirim then
       Left("Batch yang sudah dikirim bersifat permanen dan tidak dapat diubah atau dihapus.")
@@ -158,18 +157,18 @@ object Logic {
     else
       Left("Anda hanya dapat mengubah atau menghapus data panen yang Anda input sendiri.")
 
-  // Pure Function - Operasi Koleksi Fungsional
+  // Pure Function - Lambda Expression - Operasi Koleksi Fungsional
   def filterPanenMilikUser(daftarPanen: List[Panen], userId: Int): List[Panen] =
     daftarPanen.filter(p => p.userId.contains(userId))
 
-  // Pure Function - Operasi Koleksi Fungsional
+  // Pure Function - Option - Pattern Matching - Lambda Expression - Operasi Koleksi Fungsional
   def filterPanenByLahan(daftarPanen: List[Panen], filterLahanId: Option[Int]): List[Panen] =
     filterLahanId match {
       case None          => daftarPanen
       case Some(lahanId) => daftarPanen.filter(p => p.lahanId.contains(lahanId))
     }
 
-  // Pure Function
+  // Pure Function - Option - Lambda Expression
   def cocokFilterRiwayat(
       panen: Panen,
       status: StatusKesegaran,
