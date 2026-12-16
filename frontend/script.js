@@ -104,7 +104,7 @@ const badgeStatus = s => {
 
 const pill = (cls, label) => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${cls}">${label}</span>`;
 const emptyState = (pesan, cols = 7, withImg = true) => `<tr><td colspan="${cols}" class="px-5 py-12 text-center bg-slate-50/40">
-    ${withImg ? `<img src="./images/empty.png" alt="Kosong" class="w-20 h-20 mx-auto mb-3 opacity-55 grayscale" onerror="this.src='https://placehold.co/100x100/e2e8f0/94a3b8?text=Empty'">` : ''}
+    ${withImg ? `<img src="./images/assets/empty.webp" alt="Kosong" class="w-20 h-20 mx-auto mb-3 opacity-55 grayscale" onerror="this.src='https://placehold.co/100x100/e2e8f0/94a3b8?text=Empty'">` : ''}
     <p class="text-slate-500 text-sm">${escHtml(pesan)}</p></td></tr>`;
 const formatDate = d => d ? new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
 const openModal = (id, focusId) => {

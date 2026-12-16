@@ -37,31 +37,31 @@ Aplikasi ini dikembangkan sebagai pemenuhan **Final Project Mata Kuliah Pemrogra
 
 Menampilkan metrik gudang dan grafik distribusi komoditas secara interaktif.
 
-![Dashboard](frontend/images/dashboard.png)
+![Dashboard](frontend/images/screenshots/dashboard.webp)
 
 ### 2. Daftar Prioritas Pengiriman
 
 Menampilkan daftar batch komoditas yang diurutkan secara otomatis berdasarkan tingkat urgensi distribusi.
 
-![Prioritas Pengiriman](frontend/images/prioritas.png)
+![Prioritas Pengiriman](frontend/images/screenshots/prioritas.webp)
 
 ### 3. Input Hasil Panen
 
 Formulir untuk menambahkan data hasil panen baru ke dalam sistem.
 
-![Input Panen](frontend/images/input-panen.png)
+![Input Panen](frontend/images/screenshots/input-panen.webp)
 
 ### 4. Riwayat Pengiriman
 
 Menampilkan riwayat pengiriman komoditas beserta informasi tujuan dan status kesegarannya.
 
-![Riwayat Pengiriman](frontend/images/riwayat.png)
+![Riwayat Pengiriman](frontend/images/screenshots/riwayat.webp)
 
 ### 5. Manajemen Komoditas
 
 Halaman untuk mengelola daftar komoditas dan mengatur standar umur simpannya.
 
-![Manajemen Komoditas](frontend/images/komoditas.png)
+![Manajemen Komoditas](frontend/images/screenshots/komoditas.webp)
 
 ---
 
@@ -109,15 +109,18 @@ Proyek FreshTrack menggunakan struktur folder yang memisahkan frontend dan backe
 FreshTrack/
 ├── frontend/
 │   ├── images/
-│   │   ├── banner-farm.jpg
-│   │   ├── dashboard.png
-│   │   ├── empty.png
-│   │   ├── input-panen.png
-│   │   ├── komoditas.png
-│   │   ├── logo-hijau.png
-│   │   ├── logo-putih.png
-│   │   ├── prioritas.png
-│   │   └── riwayat.png
+│   │   ├── assets/
+│   │   │   ├── banner-farm.webp
+│   │   │   ├── empty.webp
+│   │   │   ├── gambar-login.webp
+│   │   │   ├── logo-hijau.webp
+│   │   │   └── logo-putih.webp
+│   │   └── screenshots/
+│   │       ├── dashboard.webp
+│   │       ├── input-panen.webp
+│   │       ├── komoditas.webp
+│   │       ├── prioritas.webp
+│   │       └── riwayat.webp
 │   ├── index.html
 │   └── script.js
 │
@@ -205,7 +208,7 @@ Pastikan perangkat lunak berikut telah terinstal:
    Jika berhasil, server akan berjalan pada alamat:
 
    ```text
-   http://localhost:8080
+   http://localhost:8000
    ```
 
    > Proses pertama kali menjalankan Scala CLI mungkin membutuhkan waktu lebih lama karena Scala CLI perlu mengunduh dependensi proyek.
@@ -215,7 +218,7 @@ Pastikan perangkat lunak berikut telah terinstal:
 Buka browser seperti Google Chrome, Microsoft Edge, atau Mozilla Firefox, kemudian akses:
 
 ```text
-http://localhost:8080
+http://localhost:8000
 ```
 
 Gunakan salah satu akun awal (*seed*) dari `database.sql` berikut untuk masuk:
