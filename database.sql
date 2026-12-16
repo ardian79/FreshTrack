@@ -150,7 +150,7 @@ BEGIN
         SELECT id INTO v_g1 FROM lahan WHERE nama = 'Greenhouse 1';
         SELECT id INTO v_g2 FROM lahan WHERE nama = 'Greenhouse 2';
 
-        -- Kritis (sisa 0-1 hari)
+        -- 2 Kritis (sisa 1 hari)
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_bayam, 'Greenhouse 1', v_g1, v_budi, 42.5, CURRENT_DATE - 2) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 1, 'Kritis', FALSE);
@@ -159,11 +159,7 @@ BEGIN
         VALUES (v_kangkung, 'Lahan A', v_la, v_siti, 36.0, CURRENT_DATE - 2) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 1, 'Kritis', FALSE);
 
-        INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
-        VALUES (v_stroberi, 'Greenhouse 2', v_g2, v_budi, 28.4, CURRENT_DATE - 3) RETURNING id INTO v_pid;
-        INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 1, 'Kritis', FALSE);
-
-        -- Cukup (sisa 2-3 hari)
+        -- 3 Cukup (sisa 2-3 hari)
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_bayam, 'Lahan B', v_lb, v_siti, 51.0, CURRENT_DATE - 1) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 2, 'Cukup', FALSE);
@@ -176,7 +172,7 @@ BEGIN
         VALUES (v_pisang, 'Lahan A', v_la, v_admin, 110.5, CURRENT_DATE - 3) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 3, 'Cukup', FALSE);
 
-        -- Segar (sisa >= 4 hari)
+        -- 4 Segar (proporsi terbesar, realistis)
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_tomat, 'Greenhouse 1', v_g1, v_budi, 78.0, CURRENT_DATE) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 7, 'Segar', FALSE);
@@ -188,5 +184,9 @@ BEGIN
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_stroberi, 'Greenhouse 2', v_g2, v_siti, 33.8, CURRENT_DATE) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 4, 'Segar', FALSE);
+
+        INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
+        VALUES (v_pisang, 'Lahan C', v_lc, v_budi, 88.0, CURRENT_DATE - 1) RETURNING id INTO v_pid;
+        INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 5, 'Segar', FALSE);
     END IF;
 END $$;
