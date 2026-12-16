@@ -102,7 +102,7 @@ object Logic {
   def prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A): List[A] =
     batches.map(b => f(b))
 
-  // Pure Function - Rekursi
+  // Pure Function - Tail Rekursi
   @tailrec
   def telusuriRiwayat(
       daftarPengiriman: List[Pengiriman],
@@ -120,7 +120,7 @@ object Logic {
         else telusuriRiwayat(tail, filterBulan, akumulator)
     }
 
-  // Pure Function - Rekursi
+  // Pure Function - Tail Rekursi
   def cariBatchTertua(batches: List[Batch]): Option[Batch] = {
     val aktif = batches.filter(b => !b.sudahDikirim)
 

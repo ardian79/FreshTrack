@@ -48,8 +48,6 @@ CREATE TABLE IF NOT EXISTS pengiriman (
     tujuan VARCHAR(150) NOT NULL,
     status_kirim VARCHAR(20) NOT NULL
 );
-
--- Seed master komoditas
 INSERT INTO komoditas (nama, umur_simpan_hari) VALUES
     ('Bayam', 3),
     ('Kangkung', 3),
@@ -60,8 +58,6 @@ INSERT INTO komoditas (nama, umur_simpan_hari) VALUES
     ('Cabai', 10),
     ('Anggur', 10)
 ON CONFLICT (nama) DO NOTHING;
-
--- Seed master lahan + migrasi lahan dari tabel panen eksisting
 INSERT INTO lahan (nama) VALUES
     ('Lahan A'),
     ('Lahan B'),
@@ -76,22 +72,16 @@ SELECT DISTINCT TRIM(lahan)
 FROM panen
 WHERE TRIM(lahan) <> ''
 ON CONFLICT (nama) DO NOTHING;
-
--- Seed akun awal (1 AdminGudang & 3 PetugasLapangan)
 INSERT INTO users (username, password, nama_lengkap, role, is_active) VALUES
     ('admin', 'admin123', 'Rizal Lazuardi', 'AdminGudang', TRUE),
     ('budi', 'petugas123', 'Budi Santoso', 'PetugasLapangan', TRUE),
     ('siti', 'petugas123', 'Siti Aminah', 'PetugasLapangan', TRUE),
     ('andi', 'petugas123', 'Andi Pratama', 'PetugasLapangan', TRUE)
 ON CONFLICT (username) DO NOTHING;
-
--- Backfill lahan_id untuk data panen lama yang belum punya lahan_id
 UPDATE panen p
 SET lahan_id = l.id
 FROM lahan l
 WHERE p.lahan_id IS NULL AND TRIM(p.lahan) = l.nama;
-
--- Backfill user_id untuk data panen lama agar audit trail 'Diinput Oleh' terisi realistis
 DO $$
 DECLARE
     v_admin INT;
@@ -113,8 +103,6 @@ BEGIN
     END
     WHERE user_id IS NULL;
 END $$;
-
--- Arsipkan batch lama (> 14 hari) yang belum terkirim agar tidak menumpuk sebagai kadaluarsa di antrean aktif
 DO $$
 DECLARE
     rec RECORD;
@@ -131,8 +119,6 @@ BEGIN
         VALUES (rec.batch_id, rec.tanggal_panen + 1, 'Pasar Induk Surabaya', rec.status);
     END LOOP;
 END $$;
-
--- Seed 15 batch aktif proporsional (3 Kritis ~20%, 5 Cukup ~33%, 7 Segar ~47%) + 6 riwayat terbaru
 DO $$
 DECLARE
     v_admin INT;
@@ -185,7 +171,6 @@ BEGIN
         WHERE b.sudah_dikirim = FALSE
             AND p.tanggal_panen >= CURRENT_DATE - INTERVAL '10 days'
     ) THEN
-        -- 3 KRITIS (20%): sisa umur <= 1 hari atau rasio <= 25%
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_kangkung, 'Lahan A', v_la, v_siti, 38.5, CURRENT_DATE - 2) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 1, 'Kritis', FALSE);
@@ -197,8 +182,6 @@ BEGIN
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_cabai, 'Lahan C', v_lc, v_andi, 44.0, CURRENT_DATE - 8) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 2, 'Kritis', FALSE);
-
-        -- 5 CUKUP (33%): rasio sisa umur 26% - 67%
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_bayam, 'Greenhouse 1', v_g1, v_budi, 52.0, CURRENT_DATE - GREATEST(v_bayam_umur - 2, 1)) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 2, 'Cukup', FALSE);
@@ -218,8 +201,6 @@ BEGIN
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_cabai, 'Lahan B', v_lb, v_admin, 75.0, CURRENT_DATE - 5) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 5, 'Cukup', FALSE);
-
-        -- 7 SEGAR (47%): rasio sisa umur > 67%
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_bayam, 'Lahan B', v_lb, v_siti, 46.0, CURRENT_DATE) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, v_bayam_umur, 'Segar', FALSE);
@@ -248,8 +229,6 @@ BEGIN
         VALUES (v_anggur, 'Greenhouse 2', v_g2, v_andi, 58.5, CURRENT_DATE - 2) RETURNING id INTO v_pid;
         INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES (v_pid, 8, 'Segar', FALSE);
     END IF;
-
-    -- Seed 6 riwayat pengiriman bulan berjalan (1 Kritis, 2 Cukup, 3 Segar) agar filter bulan ini terisi proporsional
     IF NOT EXISTS (SELECT 1 FROM pengiriman WHERE tanggal_kirim >= CURRENT_DATE - INTERVAL '10 days') THEN
         INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen)
         VALUES (v_kangkung, 'Lahan A', v_la, v_budi, 45.0, CURRENT_DATE - 4) RETURNING id INTO v_pid;
