@@ -279,9 +279,7 @@ object Service {
         sisaKirim = Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, kirim.tanggalKirim)
         stat = StatusKesegaran.values.find(_.toString.equalsIgnoreCase(kirim.statusKirim))
           .getOrElse(Logic.tentukanStatus(sisaKirim, p.umurSimpanHari))
-        if filterStatus.forall(st => st.isEmpty || stat.toString.equalsIgnoreCase(st.trim))
-        if filterTujuan.forall(tj => tj.isEmpty || kirim.tujuan.toLowerCase.contains(tj.trim.toLowerCase))
-        if filterLahanId.forall(lid => p.lahanId.contains(lid))
+        if Logic.cocokFilterRiwayat(kirim, p, stat, filterStatus, filterTujuan, filterLahanId)
       } yield (kirim, b, p, stat)
     }
 

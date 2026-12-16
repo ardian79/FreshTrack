@@ -151,17 +151,13 @@ object Routes extends cask.Routes {
   // Panen
   @cask.post("/api/panen")
   def postPanen(req: cask.Request) = withAuthJson(SemuaRole)(req) { (user, b) =>
-    val berat = b("berat").num
-    require(berat > 0, "Berat panen harus lebih dari 0 Kg.")
-    Service.tambahPanenBaru(b("komoditasId").num.toInt, b("lahanId").num.toInt, berat, parseTanggal(b("tanggal").str), user)
+    Service.tambahPanenBaru(b("komoditasId").num.toInt, b("lahanId").num.toInt, b("berat").num, parseTanggal(b("tanggal").str), user)
       .flatMap(_ => okJson)
   }
 
   @cask.post("/api/panen/update")
   def updatePanen(req: cask.Request) = withAuthJson(SemuaRole)(req) { (user, b) =>
-    val berat = b("berat").num
-    require(berat > 0, "Berat panen harus lebih dari 0 Kg.")
-    Service.updatePanen(b("idPanen").num.toInt, b("komoditasId").num.toInt, b("lahanId").num.toInt, berat, parseTanggal(b("tanggal").str), user)
+    Service.updatePanen(b("idPanen").num.toInt, b("komoditasId").num.toInt, b("lahanId").num.toInt, b("berat").num, parseTanggal(b("tanggal").str), user)
       .flatMap(_ => okJson)
   }
 
@@ -178,9 +174,7 @@ object Routes extends cask.Routes {
 
   @cask.post("/api/kirim")
   def postKirim(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    val tujuan = b("tujuan").str
-    require(tujuan.trim.nonEmpty, "Tujuan pengiriman tidak boleh kosong.")
-    Service.eksekusiPengiriman(b("idBatch").num.toInt, tujuan, parseTanggal(b("tanggalKirim").str)).flatMap(_ => okJson)
+    Service.eksekusiPengiriman(b("idBatch").num.toInt, b("tujuan").str, parseTanggal(b("tanggalKirim").str)).flatMap(_ => okJson)
   }
 
   @cask.get("/api/riwayat")

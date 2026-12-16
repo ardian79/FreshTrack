@@ -169,4 +169,17 @@ object Logic {
       case None          => daftarPanen
       case Some(lahanId) => daftarPanen.filter(p => p.lahanId.contains(lahanId))
     }
+
+  // Pure Function
+  def cocokFilterRiwayat(
+      kirim: Pengiriman,
+      panen: Panen,
+      status: StatusKesegaran,
+      filterStatus: Option[String],
+      filterTujuan: Option[String],
+      filterLahanId: Option[Int]
+  ): Boolean =
+    filterStatus.forall(st => st.isEmpty || status.toString.equalsIgnoreCase(st.trim)) &&
+      filterTujuan.forall(tj => tj.isEmpty || kirim.tujuan.toLowerCase.contains(tj.trim.toLowerCase)) &&
+      filterLahanId.forall(lid => panen.lahanId.contains(lid))
 }

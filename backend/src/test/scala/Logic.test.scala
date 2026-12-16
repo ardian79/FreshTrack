@@ -143,6 +143,16 @@ class LogicTest extends FunSuite {
     assertEquals(Logic.filterPanenByLahan(daftar, Some(1)).map(_.id), List(1, 3))
   }
 
+  test("cocokFilterRiwayat menyaring status, pencarian tujuan, dan lahan secara murni") {
+    val panen = Panen(1, 1, "Tomat", 7, "Lahan A", 20.0, hariIni, Some(1), Some(2), "Budi")
+    val kirim = Pengiriman(1, 1, hariIni, "Surabaya", "Cukup")
+
+    assert(Logic.cocokFilterRiwayat(kirim, panen, Cukup, Some("cukup"), Some("sura"), Some(1)))
+    assert(!Logic.cocokFilterRiwayat(kirim, panen, Cukup, Some("Segar"), None, None))
+    assert(!Logic.cocokFilterRiwayat(kirim, panen, Cukup, None, Some("Malang"), None))
+    assert(!Logic.cocokFilterRiwayat(kirim, panen, Cukup, None, None, Some(2)))
+  }
+
   test("Auth verifyPassword, buatToken, dan ekstrakDanVerifikasi") {
     assert(Auth.verifyPassword("rahasia123", "rahasia123"))
     assert(!Auth.verifyPassword("salah", "rahasia123"))
