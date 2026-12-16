@@ -1,580 +1,388 @@
-let chartKesegaranInstance = null;
-let chartPrioritasInstance = null;
+// ponytail: native DOM + fetch replaces jQuery; zero extra dependencies
+const $ = id => document.getElementById(id);
+const today = () => new Date().toISOString().split('T')[0];
+const esc = s => String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+const charts = {};
+let toastTimer;
 
+const DD_OPT = 'px-3.5 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer transition-colors';
 
-$(document).ready(function () {
-    const today = new Date().toISOString().split('T')[0];
-    $('#tanggal-panen').val(today);
+const BADGE = {
+  Kritis: ['bg-red-50 text-red-700 ring-red-600/20', 'bg-red-600'],
+  Cukup: ['bg-amber-50 text-amber-800 ring-amber-600/20', 'bg-amber-500'],
+  Segar: ['bg-emerald-50 text-emerald-800 ring-emerald-600/20', 'bg-emerald-600']
+};
 
-    loadDashboard();
-    loadKomoditasOptions();
+const ICON = {
+  edit: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>',
+  trash: '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>'
+};
 
-    $('#form-panen').submit(function (e) {
-        e.preventDefault();
-        
-        const komoditasId = $('#komoditas').val();
-        if (!komoditasId) {
-            alert('Silakan pilih komoditas terlebih dahulu.');
-            return;
-        }
+const BULAN = ['Semua Bulan', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const STATUS_OPTS = ['Semua Status', 'Kritis', 'Cukup', 'Segar'];
+const DROPDOWNS = ['dd-komoditas', 'dd-bulan', 'dd-status'];
+const DD_INPUT = { komoditas: 'komoditas', bulan: 'filter-bulan', status: 'filter-status' };
 
-        const beratVal = parseFloat($('#berat').val());
-        if (isNaN(beratVal) || beratVal <= 0) {
-            alert('Berat harus lebih dari 0 Kg.');
-            return;
-        }
-        const data = {
-            komoditasId: parseInt(komoditasId),
-            lahan: $('#lahan').val(),
-            berat: beratVal,
-            tanggal: $('#tanggal-panen').val()
-        };
-        $.ajax({
-            url: '/api/panen',
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(data),
-            success: function () {
-                $('#form-panen')[0].reset();
-                document.getElementById('dd-komoditas-text').innerText = '-- Pilih Komoditas --';
-                $('#tanggal-panen').val(today);
-                showPage('prioritas');
-            }
-        });
-    });
+function notify(msg, isError = false) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.className = `fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 max-w-sm text-sm font-medium px-4 py-3 rounded-xl shadow-lg border ${
+    isError ? 'bg-red-700 text-white border-red-600' : 'bg-slate-900 text-white border-slate-700/60'
+  }`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
 
-    $('#form-komoditas').submit(function (e) {
-        e.preventDefault();
-        const umurVal = parseInt($('#umur-komoditas').val());
-        if (isNaN(umurVal) || umurVal <= 0) {
-            alert('Umur simpan harus minimal 1 hari.');
-            return;
-        }
-        const data = {
-            nama: $('#nama-komoditas').val(),
-            umur: umurVal
-        };
-        $.ajax({
-            url: '/api/komoditas',
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(data),
-            success: function () {
-                $('#form-komoditas')[0].reset();
-                loadKomoditasOptions();
-            }
-        });
-    });
-});
+async function api(url, body, method = body !== undefined ? 'POST' : 'GET') {
+  const opts = body !== undefined
+    ? { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+    : { method };
+  const res = await fetch(url, opts);
+  if (!res.ok) {
+    const txt = await res.text();
+    let msg = txt || res.statusText;
+    try { msg = JSON.parse(txt).pesan || msg; } catch {}
+    throw new Error(msg);
+  }
+  return res.json();
+}
+
+const badgeStatus = s => {
+  const [cls, dot] = BADGE[s] || BADGE.Segar;
+  return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ring-1 ring-inset ${cls}"><span class="w-1.5 h-1.5 rounded-full ${dot} mr-1.5"></span>${BADGE[s] ? s : 'Segar'}</span>`;
+};
+
+const emptyState = (pesan, cols = 7, withImg = true) => `<tr><td colspan="${cols}" class="px-5 py-12 text-center bg-slate-50/40">
+  ${withImg ? `<img src="./images/empty.png" alt="Kosong" class="w-20 h-20 mx-auto mb-3 opacity-55 grayscale" onerror="this.src='https://placehold.co/100x100/e2e8f0/94a3b8?text=Empty'">` : ''}
+  <p class="text-slate-500 text-sm">${pesan}</p>
+</td></tr>`;
+
+const formatDate = d => d ? new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' }) : '-';
+const openModal = id => $(id).classList.remove('hidden');
+const closeModal = id => $(id).classList.add('hidden');
+const actionBtn = (hoverCls, fn, label, icon) => `<button type="button" class="w-8 h-8 text-slate-500 ${hoverCls} rounded-lg transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600" onclick="${fn}" title="${label}" aria-label="${label}">${icon}</button>`;
+
+function setDd(id, open) {
+  $(id).classList.toggle('hidden', !open);
+  $(`${id}-container`)?.querySelector('button')?.setAttribute('aria-expanded', String(open));
+}
 
 function showPage(pageId) {
-    $('.page').addClass('hidden').removeClass('block');
-    $('#page-' + pageId).removeClass('hidden').addClass('block');
-
-    $('.nav-btn').removeClass('text-emerald-700 bg-emerald-50').addClass('text-slate-500 hover:bg-slate-50 hover:text-emerald-700');
-    $('#btn-' + pageId).removeClass('text-slate-500 hover:bg-slate-50 hover:text-emerald-700').addClass('text-emerald-700 bg-emerald-50');
-
-    $('.mobile-nav').removeClass('text-emerald-600').addClass('text-slate-400');
-    $('#m-btn-' + pageId).removeClass('text-slate-400').addClass('text-emerald-600');
-
-    if (pageId === 'dashboard') loadDashboard();
-    if (pageId === 'input') loadKomoditasOptions();
-    if (pageId === 'prioritas') loadPrioritas();
-    if (pageId === 'riwayat') loadRiwayat();
-    if (pageId === 'komoditas') loadKomoditasOptions();
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('hidden', el.id !== `page-${pageId}`));
+  document.querySelectorAll('.nav-btn').forEach(el => {
+    const active = el.id === `btn-${pageId}`;
+    ['text-emerald-800', 'bg-emerald-50/90', 'font-semibold'].forEach(c => el.classList.toggle(c, active));
+    ['text-slate-600', 'font-medium', 'hover:bg-slate-100/80', 'hover:text-slate-900'].forEach(c => el.classList.toggle(c, !active));
+    active ? el.setAttribute('aria-current', 'page') : el.removeAttribute('aria-current');
+  });
+  document.querySelectorAll('.mobile-nav').forEach(el => {
+    const active = el.id === `m-btn-${pageId}`;
+    ['text-emerald-700', 'font-semibold'].forEach(c => el.classList.toggle(c, active));
+    ['text-slate-500', 'font-medium'].forEach(c => el.classList.toggle(c, !active));
+    active ? el.setAttribute('aria-current', 'page') : el.removeAttribute('aria-current');
+  });
+  ({ dashboard: loadDashboard, input: loadKomoditasOptions, prioritas: loadPrioritas, riwayat: loadRiwayat, komoditas: loadKomoditasOptions })[pageId]?.();
 }
 
-function badgeStatus(status) {
-    if (status === 'Kritis') {
-        return '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-red-100 text-red-700 border border-red-200"><span class="w-1.5 h-1.5 rounded-full bg-red-600 mr-1.5"></span>Kritis</span>';
-    } else if (status === 'Cukup') {
-        return '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-amber-100 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500 mr-1.5"></span>Cukup</span>';
-    } else {
-        return '<span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>Segar</span>';
+function renderChart(id, cfg) {
+  charts[id]?.destroy();
+  charts[id] = new Chart($(id).getContext('2d'), cfg);
+}
+
+function wrapLabel(label) {
+  if (label.length <= 15) return label;
+  return label.split(' ').reduce((lines, w) => {
+    const last = lines.length - 1;
+    if (last >= 0 && lines[last].length + w.length + 1 <= 15) lines[last] += ' ' + w;
+    else lines.push(w);
+    return lines;
+  }, []);
+}
+
+async function loadDashboard() {
+  const res = await api('/api/dashboard');
+  $('dash-total-berat').textContent = parseFloat(res.totalBeratGudang || 0).toFixed(1);
+  $('dash-total-batch').textContent = res.totalBatchGudang;
+  $('dash-rekap-segar').textContent = res.rekapSegar;
+  $('dash-rekap-cukup').textContent = res.rekapCukup;
+  $('dash-rekap-kritis').textContent = res.rekapKritis;
+
+  $('box-early-warning').classList.toggle('hidden', !(res.totalKritis > 0));
+  if (res.totalKritis > 0) {
+    $('warning-kritis').textContent = `Perhatian: Terdapat ${res.totalKritis} batch berstatus KRITIS. Segera lakukan distribusi!`;
+  }
+
+  $('tabel-dash-prioritas').innerHTML = res.prioritasSingkat?.length
+    ? res.prioritasSingkat.map(b => `<tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="px-5 py-3.5 font-semibold text-slate-900">${b.komoditas}</td>
+        <td class="px-5 py-3.5 text-slate-600">${b.lahan}</td>
+        <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${b.berat} Kg</td>
+        <td class="px-5 py-3.5 text-right tabular-nums font-semibold text-slate-900">${b.sisaUmur} Hari</td>
+        <td class="px-5 py-3.5 text-center">${badgeStatus(b.status)}</td>
+      </tr>`).join('')
+    : emptyState('Gudang kosong, belum ada batch aktif.', 5);
+
+  const tooltip = { backgroundColor: '#0f172a', titleFont: { family: 'Inter', size: 12 }, bodyFont: { family: 'Inter', size: 12 }, padding: 10, cornerRadius: 8 };
+
+  renderChart('chartKesegaran', {
+    type: 'doughnut',
+    data: {
+      labels: ['Segar', 'Cukup', 'Kritis'],
+      datasets: [{ data: [res.rekapSegar, res.rekapCukup, res.rekapKritis], backgroundColor: ['#059669', '#d97706', '#dc2626'], borderColor: '#ffffff', borderWidth: 2, hoverOffset: 4 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '72%',
+      plugins: {
+        tooltip,
+        legend: { position: 'bottom', labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 7, padding: 18, color: '#475569', font: { family: 'Inter', size: 12, weight: '500' } } }
+      }
     }
-}
+  });
 
-function emptyState(pesan) {
-    return `<tr>
-        <td colspan="7" class="px-6 py-12 text-center bg-slate-50/50">
-            <img src="./images/empty.png" alt="Kosong" class="w-24 h-24 mx-auto mb-3 opacity-60 grayscale" onerror="this.src='https://placehold.co/100x100/e2e8f0/94a3b8?text=Empty'">
-            <p class="text-slate-500 text-sm font-medium">${pesan}</p>
-        </td>
-    </tr>`;
-}
+  const vol = res.volumeKomoditas || [];
+  const rawLabels = vol.map(i => i.komoditas);
+  $('chartPrioritasWrapper').style.width = $('chartPrioritas').style.width = `${Math.max(rawLabels.length * 105, 520)}px`;
 
-function formatDate(dateString) {
-    if (!dateString) return '-';
-    const options = { year: 'numeric', month: 'short', day: 'numeric' };
-    return new Date(dateString).toLocaleDateString('id-ID', options);
-}
-
-function loadDashboard() {
-    $.getJSON('/api/dashboard', function (res) {
-        $('#dash-total-berat').text(parseFloat(res.totalBeratGudang || 0).toFixed(1));
-        $('#dash-total-batch').text(res.totalBatchGudang);
-        
-        $('#dash-rekap-segar').text(res.rekapSegar);
-        $('#dash-rekap-cukup').text(res.rekapCukup);
-        $('#dash-rekap-kritis').text(res.rekapKritis);
-
-        if (res.totalKritis > 0) {
-            $('#box-early-warning').removeClass('hidden');
-            $('#warning-kritis').text('Perhatian: Terdapat ' + res.totalKritis + ' batch berstatus KRITIS. Segera lakukan distribusi!');
-        } else {
-            $('#box-early-warning').addClass('hidden');
-        }
-
-        let rows = '';
-        if (!res.prioritasSingkat || res.prioritasSingkat.length === 0) {
-            rows = emptyState("Gudang kosong, belum ada batch aktif.");
-        } else {
-            res.prioritasSingkat.forEach(function (b) {
-                rows += `<tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-6 py-4 font-bold text-slate-800 text-center">${b.komoditas}</td>
-                    <td class="px-6 py-4 text-slate-600 font-medium text-center">${b.lahan}</td>
-                    <td class="px-6 py-4 text-slate-600 text-center">${b.berat} Kg</td>
-                    <td class="px-6 py-4 font-bold text-slate-800 text-center">${b.sisaUmur} Hari</td>
-                    <td class="px-6 py-4 text-center">${badgeStatus(b.status)}</td>
-                </tr>`;
-            });
-        }
-        $('#tabel-dash-prioritas').html(rows);
-
-        updateCharts(res);
-    });
-}
-
-function updateCharts(res) {
-    if (chartKesegaranInstance) chartKesegaranInstance.destroy();
-    const ctxKesegaran = document.getElementById('chartKesegaran').getContext('2d');
-    chartKesegaranInstance = new Chart(ctxKesegaran, {
-        type: 'doughnut',
-        data: {
-            labels: ['Segar', 'Cukup', 'Kritis'],
-            datasets: [{
-                data: [res.rekapSegar, res.rekapCukup, res.rekapKritis],
-                backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
-                borderWidth: 0,
-                hoverOffset: 6
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '75%',
-            plugins: {
-                legend: { 
-                    position: 'bottom', 
-                    labels: { 
-                        usePointStyle: true, 
-                        boxWidth: 8, 
-                        padding: 20, 
-                        font: { family: 'Inter', size: 11 } 
-                    }
-                }
-            }
-        }
-    });
-
-    if (chartPrioritasInstance) chartPrioritasInstance.destroy();
-    const ctxPrioritas = document.getElementById('chartPrioritas').getContext('2d');
-    
-    const volumeData = res.volumeKomoditas || [];
-    const formatLabel = (label) => {
-        if (label.length <= 15) return label;
-        const words = label.split(' ');
-        let lines = [];
-        let currentLine = words[0];
-        for (let i = 1; i < words.length; i++) {
-            if (currentLine.length + words[i].length + 1 <= 15) {
-                currentLine += ' ' + words[i];
-            } else {
-                lines.push(currentLine);
-                currentLine = words[i];
-            }
-        }
-        lines.push(currentLine);
-        return lines;
-    };
-
-    const rawLabels = volumeData.map(item => item.komoditas);
-    const labels = rawLabels.map(formatLabel);
-    const weights = volumeData.map(item => item.totalBerat);
-
-    const canvasWrapper = document.getElementById('chartPrioritasWrapper');
-    const canvasEl = document.getElementById('chartPrioritas');
-    
-    if (canvasWrapper && canvasEl) {
-        const finalWidth = Math.max(rawLabels.length * 110, 600);
-        canvasWrapper.style.width = finalWidth + 'px';
-        canvasEl.style.width = finalWidth + 'px';
+  renderChart('chartPrioritas', {
+    type: 'bar',
+    data: {
+      labels: rawLabels.map(wrapLabel),
+      datasets: [{ label: 'Total Berat (Kg)', data: vol.map(i => i.totalBerat), backgroundColor: '#059669', hoverBackgroundColor: '#047857', borderRadius: { topLeft: 6, topRight: 6 }, maxBarThickness: 34 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { ...tooltip, callbacks: { title: c => rawLabels[c[0].dataIndex], label: c => ` Total: ${c.raw.toFixed(1)} Kg` } }
+      },
+      scales: {
+        y: { beginAtZero: true, border: { display: false }, grid: { color: '#f1f5f9' }, ticks: { color: '#64748b', font: { family: 'Inter', size: 11 } } },
+        x: { border: { display: false }, grid: { display: false }, ticks: { color: '#334155', font: { family: 'Inter', size: 11, weight: '500' }, maxRotation: 0, minRotation: 0, autoSkip: false, padding: 6 } }
+      }
     }
-
-    chartPrioritasInstance = new Chart(ctxPrioritas, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [{
-                label: 'Total Berat (Kg)',
-                data: weights,
-                backgroundColor: '#059669',
-                borderRadius: 6,
-                barThickness: 32
-            }]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        title: function(context) {
-                            return rawLabels[context[0].dataIndex];
-                        },
-                        label: function(context) {
-                            return ` Total: ${context.raw.toFixed(1)} Kg`;
-                        }
-                    }
-                }
-            },
-            scales: {
-                y: { 
-                    beginAtZero: true,
-                    grid: { display: false },
-                    ticks: {
-                        stepSize: 100
-                    }
-                },
-                x: {
-                    grid: { display: false },
-                    ticks: { 
-                        font: { family: 'Inter', size: 11, weight: 'bold' },
-                        maxRotation: 0,
-                        minRotation: 0,
-                        autoSkip: false,
-                        padding: 8
-                    }
-                }
-            }
-        }
-    });
+  });
 }
 
-function loadKomoditasOptions() {
-    $.getJSON('/api/komoditas', function (data) {
-        let optionsHtml = '';
-        let tableRows = '';
-
-        for (let i = 0; i < data.length; i++) {
-            let k = data[i];
-            optionsHtml += `<li class="px-4 py-2 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer" onclick="selectKomoditas(${k.id}, '${k.nama} (${k.umur} Hari)')">${k.nama} (${k.umur} Hari)</li>`;
-            
-            tableRows += `<tr class="hover:bg-slate-50 transition-colors">
-                <td class="px-6 py-4 font-bold text-slate-800 text-center">${k.nama}</td>
-                <td class="px-6 py-4 text-slate-600 font-medium text-center">${k.umur} Hari</td>
-                <td class="px-6 py-4 text-center whitespace-nowrap">
-                    <!-- BAGIAN YANG DIUBAH DIMULAI DI SINI -->
-                    <div class="flex items-center justify-center gap-2">
-                        <button class="w-9 h-9 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg transition-all flex items-center justify-center" onclick="editKomoditas(${k.id}, '${k.nama}', ${k.umur})" title="Edit">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                            </svg>
-                        </button>
-                        <button class="w-9 h-9 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg transition-all flex items-center justify-center" onclick="hapusKomoditas(${k.id})" title="Hapus">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                            </svg>
-                        </button>
-                    </div>
-                    <!-- BAGIAN YANG DIUBAH SELESAI -->
-                </td>
-            </tr>`;
-        }
-        $('#dd-komoditas-list').html(optionsHtml);
-        $('#tabel-komoditas').html(tableRows);
-    });
+async function loadKomoditasOptions() {
+  const data = await api('/api/komoditas');
+  $('dd-komoditas-list').innerHTML = data.map(k =>
+    `<li class="${DD_OPT}" role="option" onclick="selectOption('komoditas', '${k.id}', '${esc(k.nama)} (${k.umur} Hari)')">${k.nama} <span class="text-slate-400">(${k.umur} Hari)</span></li>`
+  ).join('');
+  $('tabel-komoditas').innerHTML = data.length
+    ? data.map(k => `<tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="px-5 py-3.5 font-semibold text-slate-900">${k.nama}</td>
+        <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${k.umur} Hari</td>
+        <td class="px-5 py-3.5 text-center whitespace-nowrap"><div class="flex items-center justify-center gap-1">
+          ${actionBtn('hover:text-amber-700 hover:bg-amber-50', `editKomoditas(${k.id}, '${esc(k.nama)}', ${k.umur})`, 'Edit komoditas', ICON.edit)}
+          ${actionBtn('hover:text-red-700 hover:bg-red-50', `hapusKomoditas(${k.id})`, 'Hapus komoditas', ICON.trash)}
+        </div></td>
+      </tr>`).join('')
+    : emptyState('Belum ada master komoditas.', 3, false);
 }
 
-function loadPrioritas() {
-    $.getJSON('/api/prioritas', function (data) {
-        let rows = '';
-        if (data.length === 0) {
-            rows = emptyState("Seluruh komoditas telah terdistribusi dengan baik.");
-        } else {
-            data.forEach(function (item) {
-                rows += `<tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-6 py-4 font-bold text-slate-800 text-center">${item.komoditas}</td>
-                    <td class="px-6 py-4 text-slate-600 font-medium text-center">${item.lahan}</td>
-                    <td class="px-6 py-4 text-slate-600 text-center">${item.berat} Kg</td>
-                    <td class="px-6 py-4 text-slate-600 text-center">${formatDate(item.tanggalPanen)}</td>
-                    <td class="px-6 py-4 font-bold text-slate-800 text-center">${item.sisaUmur} Hari</td>
-                    <td class="px-6 py-4 text-center">${badgeStatus(item.status)}</td>
-                    <td class="px-6 py-4 text-center whitespace-nowrap">
-                        <!-- BAGIAN YANG DIUBAH DIMULAI DI SINI -->
-                        <div class="flex items-center justify-center gap-2">
-                            <button class="h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-all flex items-center justify-center whitespace-nowrap active:scale-95" onclick="kirimBarang(${item.idBatch}, '${item.komoditas.replace(/'/g, "\\'")}')">
-                                Kirim
-                            </button>
-                            <button class="w-9 h-9 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg transition-all flex items-center justify-center" onclick="editPrioritas(${item.idPanen}, '${item.lahan}', ${item.berat}, '${item.tanggalPanen}')" title="Edit">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
-                                </svg>
-                            </button>
-                            <button class="w-9 h-9 bg-red-100 text-red-700 hover:bg-red-200 rounded-lg transition-all flex items-center justify-center" onclick="hapusPrioritas(${item.idPanen})" title="Hapus">
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                                </svg>
-                            </button>
-                        </div>
-                        <!-- BAGIAN YANG DIUBAH SELESAI -->
-                    </td>
-                </tr>`;
-            });
-        }
-        $('#tabel-prioritas').html(rows);
-    });
+async function loadPrioritas() {
+  const data = await api('/api/prioritas');
+  $('tabel-prioritas').innerHTML = data.length
+    ? data.map(i => `<tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="px-5 py-3.5 font-semibold text-slate-900">${i.komoditas}</td>
+        <td class="px-5 py-3.5 text-slate-600">${i.lahan}</td>
+        <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${i.berat} Kg</td>
+        <td class="px-5 py-3.5 tabular-nums text-slate-600">${formatDate(i.tanggalPanen)}</td>
+        <td class="px-5 py-3.5 text-right tabular-nums font-semibold text-slate-900">${i.sisaUmur} Hari</td>
+        <td class="px-5 py-3.5 text-center">${badgeStatus(i.status)}</td>
+        <td class="px-5 py-3.5 text-center whitespace-nowrap"><div class="flex items-center justify-center gap-1.5">
+          <button type="button" class="h-8 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1" onclick="kirimBarang(${i.idBatch}, '${esc(i.komoditas)}')">Kirim</button>
+          ${actionBtn('hover:text-amber-700 hover:bg-amber-50', `editPrioritas(${i.idPanen}, '${esc(i.lahan)}', ${i.berat}, '${i.tanggalPanen}')`, 'Edit panen', ICON.edit)}
+          ${actionBtn('hover:text-red-700 hover:bg-red-50', `hapusPrioritas(${i.idPanen})`, 'Hapus panen', ICON.trash)}
+        </div></td>
+      </tr>`).join('')
+    : emptyState('Seluruh komoditas telah terdistribusi dengan baik.');
 }
 
-function kirimBarang(idBatch, namaKomoditas) {
-    $('#modal-id-batch').val(idBatch);
-    $('#modal-komoditas-teks').text('Kirim ' + namaKomoditas + ' ke:');
-    $('#modal-tujuan').val('');
-    $('#modal-kirim').removeClass('hidden');
-    setTimeout(function() { $('#modal-tujuan').focus(); }, 100);
-}
+async function loadRiwayat() {
+  const q = new URLSearchParams();
+  const bulan = $('filter-bulan').value, status = $('filter-status').value, tujuan = $('filter-tujuan').value;
+  if (bulan) q.set('bulan', parseInt(bulan));
+  if (status) q.set('status', status);
+  if (tujuan) q.set('tujuan', tujuan);
 
-function tutupModal() {
-    $('#modal-kirim').addClass('hidden');
-}
+  const res = await api(`/api/riwayat${q.toString() ? '?' + q : ''}`);
+  const cards = [
+    ['Total Terkirim', `${res.totalBatchTerkirim} <span class="text-sm font-medium text-slate-500">Batch</span>`, 'bg-slate-400', 'text-slate-900'],
+    ['Status Kritis', res.statusKritis || res.diselamatkanKritis || 0, 'bg-red-600', 'text-red-700'],
+    ['Status Cukup', res.diselamatkanCukup || 0, 'bg-amber-500', 'text-amber-700'],
+    ['Status Segar', res.diselamatkanSegar || 0, 'bg-emerald-600', 'text-emerald-700']
+  ];
+  $('rekap-riwayat-container').innerHTML = cards.map(([t, v, dot, vc]) =>
+    `<div class="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+      <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-2 mb-2"><span class="w-2 h-2 rounded-full ${dot}" aria-hidden="true"></span>${t}</p>
+      <p class="text-2xl sm:text-3xl font-bold tracking-tight tabular-nums ${vc}">${v}</p>
+    </div>`
+  ).join('');
 
-function konfirmasiKirim() {
-    const idBatch = $('#modal-id-batch').val();
-    const tujuan = $('#modal-tujuan').val().trim();
-
-    if (!tujuan) {
-        alert("Lokasi tujuan wajib diisi!");
-        $('#modal-tujuan').focus();
-        return;
-    }
-
-    const tanggalKirim = new Date().toISOString().split('T')[0];
-
-    $.ajax({
-        url: '/api/kirim',
-        type: 'POST',
-        contentType: 'application/json',
-        data: JSON.stringify({
-            idBatch: parseInt(idBatch),
-            tujuan: tujuan,
-            tanggalKirim: tanggalKirim
-        }),
-        success: function () {
-            tutupModal();
-            loadPrioritas();
-            loadDashboard();
-        },
-        error: function (xhr) {
-            alert('Gagal: ' + (xhr.responseJSON ? xhr.responseJSON.pesan : 'Terjadi kesalahan sistem'));
-        }
-    });
-}
-
-function loadRiwayat() {
-    const bulan = $('#filter-bulan').val();
-    const status = $('#filter-status').val();
-    const tujuan = $('#filter-tujuan').val();
-
-    const params = {};
-    if (bulan) params.bulan = parseInt(bulan);
-    if (status) params.status = status;
-    if (tujuan) params.tujuan = tujuan;
-
-    $.getJSON('/api/riwayat', params, function (res) {
-            const rekapHtml = `
-            <div class="bg-white border border-slate-200 shadow-sm p-5 rounded-2xl relative overflow-hidden">
-                <p class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Total Terkirim</p>
-                <p class="text-3xl md:text-4xl font-extrabold text-slate-800">${res.totalBatchTerkirim} <span class="text-sm font-medium text-slate-500">Batch</span></p>
-            </div>
-            <div class="bg-red-50 border border-red-200 shadow-sm p-5 rounded-2xl relative overflow-hidden">
-                <p class="text-sm font-bold text-red-600 uppercase tracking-wider mb-2">Status Kritis</p>
-                <p class="text-3xl md:text-4xl font-extrabold text-red-700">${res.statusKritis || res.diselamatkanKritis || 0}</p>
-            </div>
-            <div class="bg-amber-50 border border-amber-200 shadow-sm p-5 rounded-2xl relative overflow-hidden">
-                <p class="text-sm font-bold text-amber-600 uppercase tracking-wider mb-2">Status Cukup</p>
-                <p class="text-3xl md:text-4xl font-extrabold text-amber-700">${res.diselamatkanCukup || 0}</p>
-            </div>
-            <div class="bg-emerald-50 border border-emerald-200 shadow-sm p-5 rounded-2xl relative overflow-hidden">
-                <p class="text-sm font-bold text-emerald-600 uppercase tracking-wider mb-2">Status Segar</p>
-                <p class="text-3xl md:text-4xl font-extrabold text-emerald-700">${res.diselamatkanSegar || 0}</p>
-            </div>
-        `;
-        $('#rekap-riwayat-container').html(rekapHtml);
-        let rows = '';
-
-        if (res.riwayat.length === 0) {
-            rows = `<tr><td colspan="6" class="px-6 py-12 text-center bg-slate-50/50">
-                <p class="text-slate-500 text-sm font-medium">Belum ada riwayat pengiriman untuk filter ini.</p>
-            </td></tr>`;
-        } else {
-            res.riwayat.forEach(function (item) {
-                rows += `<tr class="hover:bg-slate-50 transition-colors">
-                    <td class="px-6 py-4 font-bold text-slate-800 text-center">${item.komoditas}</td>
-                    <td class="px-6 py-4 text-slate-600 font-medium text-center">${item.lahan}</td>
-                    <td class="px-6 py-4 text-slate-600 text-center">${item.berat} Kg</td>
-                    <td class="px-6 py-4 text-slate-600 text-center">${formatDate(item.tanggalKirim)}</td>
-                    <td class="px-6 py-4 font-medium text-slate-700 text-center">${item.tujuan}</td>
-                    <td class="px-6 py-4 text-center">${badgeStatus(item.statusKesegaran)}</td>
-                </tr>`;
-            });
-        }
-        $('#tabel-riwayat').html(rows);
-    });
-}
-
-function toggleKomoditasDropdown() {
-    const dropdown = document.getElementById('dd-komoditas');
-    dropdown.classList.toggle('hidden');
-}
-
-function selectKomoditas(id, text) {
-    document.getElementById('komoditas').value = id;
-    document.getElementById('dd-komoditas-text').innerText = text;
-    document.getElementById('dd-komoditas').classList.add('hidden');
+  $('tabel-riwayat').innerHTML = res.riwayat.length
+    ? res.riwayat.map(i => `<tr class="hover:bg-slate-50/80 transition-colors">
+        <td class="px-5 py-3.5 font-semibold text-slate-900">${i.komoditas}</td>
+        <td class="px-5 py-3.5 text-slate-600">${i.lahan}</td>
+        <td class="px-5 py-3.5 text-right tabular-nums text-slate-700">${i.berat} Kg</td>
+        <td class="px-5 py-3.5 tabular-nums text-slate-600">${formatDate(i.tanggalKirim)}</td>
+        <td class="px-5 py-3.5 font-medium text-slate-800">${i.tujuan}</td>
+        <td class="px-5 py-3.5 text-center">${badgeStatus(i.statusKesegaran)}</td>
+      </tr>`).join('')
+    : emptyState('Belum ada riwayat pengiriman untuk filter ini.', 6, false);
 }
 
 function toggleDropdown(id) {
-    document.getElementById('dd-bulan').classList.add('hidden');
-    document.getElementById('dd-status').classList.add('hidden');
-    document.getElementById('dd-komoditas').classList.add('hidden');
-    
-    const dropdown = document.getElementById(id);
-    dropdown.classList.toggle('hidden');
+  const open = $(id).classList.contains('hidden');
+  DROPDOWNS.forEach(d => setDd(d, false));
+  if (open) setDd(id, true);
 }
 
-function selectDropdown(tipe, value, text) {
-    if (tipe === 'bulan') {
-        document.getElementById('filter-bulan').value = value;
-        document.getElementById('dd-bulan-text').innerText = text;
-        document.getElementById('dd-bulan').classList.add('hidden');
-    } else if (tipe === 'status') {
-        document.getElementById('filter-status').value = value;
-        document.getElementById('dd-status-text').innerText = text;
-        document.getElementById('dd-status').classList.add('hidden');
-    }
-    loadRiwayat();
+function selectOption(tipe, value, text) {
+  $(DD_INPUT[tipe]).value = value;
+  const labelEl = $(`dd-${tipe}-text`);
+  labelEl.textContent = text;
+  if (tipe === 'komoditas') labelEl.classList.toggle('text-slate-500', !value);
+  setDd(`dd-${tipe}`, false);
+  if (tipe !== 'komoditas') loadRiwayat();
 }
-window.onclick = function(event) {
-    if (!event.target.closest('#dd-bulan-container')) {
-        document.getElementById('dd-bulan').classList.add('hidden');
-    }
 
-    if (!event.target.closest('#dd-status-container')) {
-        document.getElementById('dd-status').classList.add('hidden');
-    }
+function kirimBarang(idBatch, nama) {
+  $('modal-id-batch').value = idBatch;
+  $('modal-komoditas-teks').textContent = `Kirim ${nama} ke tujuan distribusi`;
+  $('modal-tujuan').value = '';
+  openModal('modal-kirim');
+  setTimeout(() => $('modal-tujuan').focus(), 100);
+}
 
-    if (!event.target.closest('#dd-komoditas-container')) {
-        document.getElementById('dd-komoditas').classList.add('hidden');
-    }
+async function konfirmasiKirim() {
+  const tujuan = $('modal-tujuan').value.trim();
+  if (!tujuan) { notify('Lokasi tujuan wajib diisi.', true); return $('modal-tujuan').focus(); }
+  try {
+    await api('/api/kirim', { idBatch: parseInt($('modal-id-batch').value), tujuan, tanggalKirim: today() });
+    closeModal('modal-kirim');
+    notify('Pengiriman berhasil dicatat.');
+    loadPrioritas();
+    loadDashboard();
+  } catch (e) {
+    notify('Gagal: ' + (e.message || 'Terjadi kesalahan sistem'), true);
+  }
 }
 
 function editPrioritas(idPanen, lahan, berat, tanggalPanen) {
-    $('#edit-id-panen').val(idPanen);
-    $('#edit-lahan').val(lahan);
-    $('#edit-berat').val(berat);
-    
-    $('#edit-tanggal-panen').val(tanggalPanen);
-    
-    $('#modal-edit-prioritas').removeClass('hidden');
+  $('edit-id-panen').value = idPanen;
+  $('edit-lahan').value = lahan;
+  $('edit-berat').value = berat;
+  $('edit-tanggal-panen').value = tanggalPanen;
+  openModal('modal-edit-prioritas');
 }
 
-function simpanEditPrioritas() {
-    const idPanen = $('#edit-id-panen').val();
-    const lahan = $('#edit-lahan').val();
-    const berat = parseFloat($('#edit-berat').val());
-    const tanggal = $('#edit-tanggal-panen').val();
-
-    if (!lahan || isNaN(berat) || berat <= 0 || !tanggal) {
-        alert('Pastikan lahan, berat (>0), dan tanggal terisi dengan benar.');
-        return;
-    }
-
-    $.ajax({
-        url: '/api/panen/update',
-        type: 'POST',
-        contentType: 'application/json',
-        data: JSON.stringify({ idPanen: parseInt(idPanen), lahan: lahan, berat: berat, tanggal: tanggal }),
-        success: function () {
-            $('#modal-edit-prioritas').addClass('hidden');
-            loadPrioritas();
-            loadDashboard();
-        },
-        error: function (xhr) {
-            alert("Error: " + (xhr.responseJSON ? xhr.responseJSON.pesan : "Gagal menyimpan perubahan."));
-        }
-    });
+async function simpanEditPrioritas() {
+  const lahan = $('edit-lahan').value.trim(), berat = parseFloat($('edit-berat').value), tanggal = $('edit-tanggal-panen').value;
+  if (!lahan || isNaN(berat) || berat <= 0 || !tanggal) return notify('Pastikan lahan, berat (>0), dan tanggal terisi dengan benar.', true);
+  try {
+    await api('/api/panen/update', { idPanen: parseInt($('edit-id-panen').value), lahan, berat, tanggal });
+    closeModal('modal-edit-prioritas');
+    notify('Data panen diperbarui.');
+    loadPrioritas();
+    loadDashboard();
+  } catch (e) {
+    notify('Error: ' + (e.message || 'Gagal menyimpan perubahan.'), true);
+  }
 }
 
-function hapusPrioritas(idPanen) {
-    if (confirm('Apakah Anda yakin ingin menghapus data panen ini? Data yang dihapus tidak akan muncul di riwayat.')) {
-        $.ajax({
-            url: '/api/panen/delete/' + idPanen,
-            type: 'POST',
-            success: function () {
-                loadPrioritas();
-                loadDashboard();
-            },
-            error: function (xhr) {
-                alert("Gagal menghapus data. Pastikan data tidak sedang terikat dengan proses lain.\nDetail: " + (xhr.responseText || xhr.statusText));
-            }
-        });
-    }
+async function hapusPrioritas(idPanen) {
+  if (!confirm('Apakah Anda yakin ingin menghapus data panen ini? Data yang dihapus tidak akan muncul di riwayat.')) return;
+  try {
+    await api(`/api/panen/delete/${idPanen}`, undefined, 'POST');
+    notify('Data panen dihapus.');
+    loadPrioritas();
+    loadDashboard();
+  } catch (e) {
+    notify('Gagal menghapus data: ' + e.message, true);
+  }
 }
 
 function editKomoditas(id, nama, umur) {
-    $('#edit-id-komoditas').val(id);
-    $('#edit-nama-komoditas').val(nama);
-    $('#edit-umur-komoditas').val(umur);
-    $('#modal-edit-komoditas').removeClass('hidden');
+  $('edit-id-komoditas').value = id;
+  $('edit-nama-komoditas').value = nama;
+  $('edit-umur-komoditas').value = umur;
+  openModal('modal-edit-komoditas');
 }
 
-function simpanEditKomoditas() {
-    const id = $('#edit-id-komoditas').val();
-    const nama = $('#edit-nama-komoditas').val();
-    const umur = parseInt($('#edit-umur-komoditas').val());
-
-    if (!nama || isNaN(umur) || umur <= 0) {
-        alert('Pastikan nama terisi dan umur minimal 1 hari.');
-        return;
-    }
-
-    $.ajax({
-        url: '/api/komoditas/update',
-        type: 'POST',
-        contentType: 'application/json',
-        data: JSON.stringify({ id: parseInt(id), nama: nama, umur: umur }),
-        success: function () {
-            $('#modal-edit-komoditas').addClass('hidden');
-            loadKomoditasOptions();
-        },
-        error: function (xhr) {
-            alert("Gagal menyimpan komoditas: " + (xhr.responseText || "Terjadi kesalahan sistem"));
-        }
-    });
+async function simpanEditKomoditas() {
+  const nama = $('edit-nama-komoditas').value.trim(), umur = parseInt($('edit-umur-komoditas').value);
+  if (!nama || isNaN(umur) || umur <= 0) return notify('Pastikan nama terisi dan umur minimal 1 hari.', true);
+  try {
+    await api('/api/komoditas/update', { id: parseInt($('edit-id-komoditas').value), nama, umur });
+    closeModal('modal-edit-komoditas');
+    notify('Master komoditas diperbarui.');
+    loadKomoditasOptions();
+  } catch (e) {
+    notify('Gagal menyimpan komoditas: ' + (e.message || 'Terjadi kesalahan sistem'), true);
+  }
 }
 
-function hapusKomoditas(id) {
-    if (confirm('Apakah Anda yakin ingin menghapus komoditas ini? Data riwayat dan prioritas yang sudah ada tidak akan hilang.')) {
-        $.ajax({
-            url: '/api/komoditas/delete/' + id,
-            type: 'POST',
-            success: function () {
-                loadKomoditasOptions();
-            },
-            error: function (xhr) {
-                alert("Gagal menghapus komoditas: " + (xhr.responseText || "Terjadi kesalahan sistem"));
-            }
-        });
-    }
+async function hapusKomoditas(id) {
+  if (!confirm('Apakah Anda yakin ingin menghapus komoditas ini? Data riwayat dan prioritas yang sudah ada tidak akan hilang.')) return;
+  try {
+    await api(`/api/komoditas/delete/${id}`, undefined, 'POST');
+    notify('Komoditas dihapus.');
+    loadKomoditasOptions();
+  } catch (e) {
+    notify('Gagal menghapus komoditas: ' + (e.message || 'Terjadi kesalahan sistem'), true);
+  }
 }
+
+// Init
+$('tanggal-panen').value = today();
+$('dash-today-label').textContent = `Operasional Gudang · ${new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`;
+$('dd-bulan-list').innerHTML = BULAN.map((b, i) => `<li class="${DD_OPT}" role="option" onclick="selectOption('bulan', '${i || ''}', '${b}')">${b}</li>`).join('');
+$('dd-status-list').innerHTML = STATUS_OPTS.map((s, i) => `<li class="${DD_OPT}" role="option" onclick="selectOption('status', '${i ? s : ''}', '${s}')">${s}</li>`).join('');
+
+$('form-panen').addEventListener('submit', async e => {
+  e.preventDefault();
+  const komoditasId = $('komoditas').value, berat = parseFloat($('berat').value);
+  if (!komoditasId) return notify('Silakan pilih komoditas terlebih dahulu.', true);
+  if (isNaN(berat) || berat <= 0) return notify('Berat harus lebih dari 0 Kg.', true);
+  try {
+    await api('/api/panen', { komoditasId: parseInt(komoditasId), lahan: $('lahan').value.trim(), berat, tanggal: $('tanggal-panen').value });
+    e.target.reset();
+    $('komoditas').value = '';
+    $('dd-komoditas-text').textContent = '-- Pilih Komoditas --';
+    $('dd-komoditas-text').classList.add('text-slate-500');
+    $('tanggal-panen').value = today();
+    notify('Data panen tersimpan.');
+    showPage('prioritas');
+  } catch (err) {
+    notify('Gagal menyimpan panen: ' + (err.message || 'Terjadi kesalahan sistem'), true);
+  }
+});
+
+$('form-komoditas').addEventListener('submit', async e => {
+  e.preventDefault();
+  const umur = parseInt($('umur-komoditas').value);
+  if (isNaN(umur) || umur <= 0) return notify('Umur simpan harus minimal 1 hari.', true);
+  try {
+    await api('/api/komoditas', { nama: $('nama-komoditas').value.trim(), umur });
+    e.target.reset();
+    notify('Komoditas baru ditambahkan.');
+    loadKomoditasOptions();
+  } catch (err) {
+    notify('Gagal menyimpan komoditas: ' + (err.message || 'Terjadi kesalahan sistem'), true);
+  }
+});
+
+window.addEventListener('click', e => {
+  DROPDOWNS.forEach(d => { if (!e.target.closest(`#${d}-container`)) setDd(d, false); });
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    ['modal-kirim', 'modal-edit-prioritas', 'modal-edit-komoditas'].forEach(closeModal);
+    DROPDOWNS.forEach(d => setDd(d, false));
+  }
+});
+
+loadDashboard();
+loadKomoditasOptions();
