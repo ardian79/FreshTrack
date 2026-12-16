@@ -241,7 +241,11 @@ const loadDashboard = safeLoad(async () => {
     $('dash-rekap-kritis').textContent = res.rekapKritis;
 
     $('box-early-warning').classList.toggle('hidden', !(res.totalKritis > 0));
-    if (res.totalKritis > 0) $('warning-kritis').textContent = `Perhatian: Terdapat ${res.totalKritis} batch berstatus KRITIS. Segera lakukan distribusi!`;
+    if (res.totalKritis > 0) {
+        const t = res.batchTertua;
+        const detail = t ? `, paling mendesak ${t.komoditas} dari ${t.lahan} dengan sisa ${t.sisaUmur} hari` : '';
+        $('warning-kritis').textContent = `Terdapat ${res.totalKritis} batch kritis${detail}. Segera lakukan distribusi.`;
+    }
 
     $('tabel-dash-prioritas').innerHTML = res.prioritasSingkat?.length
         ? res.prioritasSingkat.map(b => `<tr class="hover:bg-emerald-50/45 transition-colors">

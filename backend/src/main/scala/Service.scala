@@ -217,6 +217,10 @@ object Service {
       ujson.Obj("komoditas" -> k.nama, "totalBerat" -> beratAktifMap.getOrElse(k.nama, 0.0))
     }
 
+    val batchTertuaJson: ujson.Value = Logic.cariBatchTertua(aktif)
+      .flatMap(b => mapPanen.get(b.idPanen).map(p => ujson.Obj("komoditas" -> p.komoditas, "lahan" -> p.lahan, "sisaUmur" -> b.sisaUmurHari)))
+      .getOrElse(ujson.Null)
+
     ujson.Obj(
       "totalBatchGudang" -> aktif.size,
       "totalBeratGudang" -> Logic.hitungTotalBerat(aktif, mapPanen),
@@ -224,6 +228,7 @@ object Service {
       "rekapSegar" -> rekap.getOrElse(StatusKesegaran.Segar, 0),
       "rekapCukup" -> rekap.getOrElse(StatusKesegaran.Cukup, 0),
       "rekapKritis" -> rekap.getOrElse(StatusKesegaran.Kritis, 0),
+      "batchTertua" -> batchTertuaJson,
       "prioritasSingkat" -> ujson.Arr.from(top3Json),
       "volumeKomoditas" -> ujson.Arr.from(volumeKomoditasJson)
     )
