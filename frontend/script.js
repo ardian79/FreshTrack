@@ -5,7 +5,7 @@ const escHtml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;'
 const TOKEN_KEY = 'freshtrack_token', PAGE_KEY = 'freshtrack_page';
 const ROLE_PAGES = { AdminGudang: ['dashboard', 'input', 'prioritas', 'riwayat', 'komoditas', 'lahan', 'users'], PetugasLapangan: ['input', 'panen-saya'] };
 const charts = {};
-let toastTimer, currentUser = null, cachedKomoditas = [], cachedLahan = [];
+let toastTimer, confirmResolver = null, currentUser = null, cachedKomoditas = [], cachedLahan = [];
 
 const DD_OPT = 'px-3.5 py-2 text-sm text-slate-700 hover:bg-emerald-50 hover:text-emerald-800 cursor-pointer transition-colors';
 const BADGE = {
@@ -114,6 +114,20 @@ const openModal = (id, focusId) => {
     if (focusId) setTimeout(() => $(focusId)?.focus(), 80);
 };
 const closeModal = id => $(id).classList.add('hidden');
+
+function resolveConfirm(ok) {
+    closeModal('modal-konfirmasi');
+    if (confirmResolver) { confirmResolver(ok); confirmResolver = null; }
+}
+
+function askConfirm(title, message, okLabel = 'Hapus') {
+    if (confirmResolver) resolveConfirm(false);
+    $('confirm-title').textContent = title;
+    $('confirm-desc').textContent = message;
+    $('confirm-ok').textContent = okLabel;
+    openModal('modal-konfirmasi', 'confirm-cancel');
+    return new Promise(resolve => { confirmResolver = resolve; });
+}
 const actionBtn = (hoverCls, fn, label, icon) => `<button type="button" class="w-8 h-8 text-slate-500 ${hoverCls} rounded-lg transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600" onclick="${fn}" title="${escHtml(label)}" aria-label="${escHtml(label)}">${icon}</button>`;
 
 const renderKpiCards = (id, cards) => {
@@ -461,7 +475,7 @@ async function simpanEditPrioritas() {
 }
 
 async function hapusPrioritas(idPanen) {
-    if (!confirm('Apakah Anda yakin ingin menghapus data panen ini?')) return;
+    if (!(await askConfirm('Hapus Data Panen?', 'Data panen yang dihapus tidak dapat dikembalikan.'))) return;
     try {
         await api(`/api/panen/delete/${idPanen}`, undefined, 'POST');
         notify('Data panen dihapus.');
@@ -486,7 +500,7 @@ async function simpanEditKomoditas() {
 }
 
 async function hapusKomoditas(id) {
-    if (!confirm('Apakah Anda yakin ingin menghapus komoditas ini? Data riwayat dan prioritas yang sudah ada tidak akan hilang.')) return;
+    if (!(await askConfirm('Hapus Komoditas?', 'Data riwayat dan prioritas yang sudah ada tidak akan hilang.'))) return;
     try { await api(`/api/komoditas/delete/${id}`, undefined, 'POST'); notify('Komoditas dihapus.'); loadKomoditasOptions(); }
     catch (e) { notify('Gagal menghapus komoditas: ' + e.message, true); }
 }
@@ -508,7 +522,7 @@ async function simpanEditLahan() {
 }
 
 async function hapusLahan(id) {
-    if (!confirm('Apakah Anda yakin ingin menghapus lahan ini? Data panen yang sudah ada tidak akan hilang.')) return;
+    if (!(await askConfirm('Hapus Lahan?', 'Data panen yang sudah ada tidak akan hilang.'))) return;
     try { await api(`/api/lahan/delete/${id}`, undefined, 'POST'); notify('Lahan dihapus.'); loadLahanOptions(); }
     catch (e) { notify('Gagal menghapus lahan: ' + e.message, true); }
 }
@@ -629,6 +643,7 @@ $('form-user').addEventListener('submit', async e => {
 window.addEventListener('click', e => DROPDOWNS.forEach(d => { if (!e.target.closest(`#${d}-container`)) setDd(d, false); }));
 window.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+        resolveConfirm(false);
         ['modal-kirim', 'modal-edit-prioritas', 'modal-tambah-komoditas', 'modal-tambah-lahan', 'modal-tambah-user', 'modal-edit-komoditas', 'modal-edit-lahan', 'modal-reset-password'].forEach(closeModal);
         DROPDOWNS.forEach(d => setDd(d, false));
     }

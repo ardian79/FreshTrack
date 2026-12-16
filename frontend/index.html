@@ -687,6 +687,20 @@
         </div>
     </div>
 
+    <div id="modal-konfirmasi" class="hidden fixed inset-0 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center z-50 p-4" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-desc" onclick="if(event.target===this)resolveConfirm(false)">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm overflow-hidden p-6 text-center">
+            <div class="w-12 h-12 mx-auto rounded-full bg-red-50 text-red-600 ring-4 ring-red-50/70 flex items-center justify-center" aria-hidden="true">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+            </div>
+            <h3 id="confirm-title" class="text-base font-bold text-slate-900 mt-4">Konfirmasi Hapus</h3>
+            <p id="confirm-desc" class="text-sm text-slate-600 mt-1.5 leading-relaxed"></p>
+            <div class="grid grid-cols-2 gap-2.5 mt-6">
+                <button type="button" id="confirm-cancel" onclick="resolveConfirm(false)" class="px-4 py-2.5 bg-white border border-slate-300 text-slate-700 text-sm font-medium rounded-lg hover:bg-slate-50 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400">Batal</button>
+                <button type="button" id="confirm-ok" onclick="resolveConfirm(true)" class="px-4 py-2.5 bg-red-600 text-white text-sm font-semibold rounded-lg hover:bg-red-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1">Hapus</button>
+            </div>
+        </div>
+    </div>
+
     <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-20 md:bottom-6 right-4 md:right-6 z-50 max-w-sm bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg border border-slate-700/60"></div>
 
     <script src="./script.js"></script>
