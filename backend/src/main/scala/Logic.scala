@@ -103,6 +103,7 @@ object Logic {
     batches.map(b => f(b))
 
   // Pure Function - Tail Rekursi - Pattern Matching - Option
+  @tailrec
   def telusuriRiwayat(
       daftarPengiriman: List[Pengiriman],
       filterBulan: Option[Int],
