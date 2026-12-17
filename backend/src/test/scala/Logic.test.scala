@@ -61,23 +61,23 @@ class LogicTest extends FunSuite {
   }
 
   test("filterBatchKritis, validasiPengiriman, dan pisahkanStatusKirim") {
-    val b1 = Batch(1, 1, 1, Kritis, sudahDikirim = false)
-    val b2 = Batch(2, 2, 0, Kritis, sudahDikirim = true)
-    val b3 = Batch(3, 3, 5, Segar, sudahDikirim = false)
+    val batchKritis = Batch(1, 1, 1, Kritis, sudahDikirim = false)
+    val batchSudahDikirim = Batch(2, 2, 0, Kritis, sudahDikirim = true)
+    val batchSegar = Batch(3, 3, 5, Segar, sudahDikirim = false)
 
-    assertEquals(Logic.filterBatchKritis(List(b1, b2, b3)), List(b1))
-    assertEquals(Logic.validasiPengiriman(b1), Right(b1))
-    assert(Logic.validasiPengiriman(b2).isLeft)
+    assertEquals(Logic.filterBatchKritis(List(batchKritis, batchSudahDikirim, batchSegar)), List(batchKritis))
+    assertEquals(Logic.validasiPengiriman(batchKritis), Right(batchKritis))
+    assert(Logic.validasiPengiriman(batchSudahDikirim).isLeft)
 
-    val (belum, sudah) = Logic.pisahkanStatusKirim(List(b1, b2, b3))
-    assertEquals(belum.map(_.id), List(1, 3))
-    assertEquals(sudah.map(_.id), List(2))
+    val (belumDikirim, sudahDikirim) = Logic.pisahkanStatusKirim(List(batchKritis, batchSudahDikirim, batchSegar))
+    assertEquals(belumDikirim.map(_.id), List(1, 3))
+    assertEquals(sudahDikirim.map(_.id), List(2))
   }
 
   test("rekapStatus, hitungTotalBerat, dan prosesSemuaBatch (HOF)") {
-    val p1 = Panen(1, 1, "Tomat", 7, "Lahan A", 30.5, hariIni)
-    val p2 = Panen(2, 2, "Wortel", 14, "Lahan B", 19.5, hariIni)
-    val mapPanen = Map(1 -> p1, 2 -> p2)
+    val panenTomat = Panen(1, 1, "Tomat", 7, "Lahan A", 30.5, hariIni)
+    val panenWortel = Panen(2, 2, "Wortel", 14, "Lahan B", 19.5, hariIni)
+    val mapPanen = Map(1 -> panenTomat, 2 -> panenWortel)
     val batches = List(
       Batch(1, 1, 1, Kritis),
       Batch(2, 2, 5, Segar)
@@ -133,15 +133,15 @@ class LogicTest extends FunSuite {
   }
 
   test("filterPanenMilikUser dan filterPanenByLahan menyaring data panen secara murni") {
-    val p1 = Panen(1, 1, "Bayam", 3, "Lahan A", 10.0, hariIni, Some(1), Some(2), "Budi")
-    val p2 = Panen(2, 2, "Tomat", 7, "Lahan B", 20.0, hariIni, Some(2), Some(3), "Siti")
-    val p3 = Panen(3, 3, "Cabai", 10, "Lahan A", 15.0, hariIni, Some(1), Some(3), "Siti")
-    val daftar = List(p1, p2, p3)
+    val panenBudi = Panen(1, 1, "Bayam", 3, "Lahan A", 10.0, hariIni, Some(1), Some(2), "Budi")
+    val panenSitiLahanB = Panen(2, 2, "Tomat", 7, "Lahan B", 20.0, hariIni, Some(2), Some(3), "Siti")
+    val panenSitiLahanA = Panen(3, 3, "Cabai", 10, "Lahan A", 15.0, hariIni, Some(1), Some(3), "Siti")
+    val daftarPanen = List(panenBudi, panenSitiLahanB, panenSitiLahanA)
 
-    assertEquals(Logic.filterPanenMilikUser(daftar, 2).map(_.id), List(1))
-    assertEquals(Logic.filterPanenMilikUser(daftar, 3).map(_.id), List(2, 3))
-    assertEquals(Logic.filterPanenByLahan(daftar, None).map(_.id), List(1, 2, 3))
-    assertEquals(Logic.filterPanenByLahan(daftar, Some(1)).map(_.id), List(1, 3))
+    assertEquals(Logic.filterPanenMilikUser(daftarPanen, 2).map(_.id), List(1))
+    assertEquals(Logic.filterPanenMilikUser(daftarPanen, 3).map(_.id), List(2, 3))
+    assertEquals(Logic.filterPanenByLahan(daftarPanen, None).map(_.id), List(1, 2, 3))
+    assertEquals(Logic.filterPanenByLahan(daftarPanen, Some(1)).map(_.id), List(1, 3))
   }
 
   test("cocokFilterRiwayat menyaring status dan lahan secara murni") {

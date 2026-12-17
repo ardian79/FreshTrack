@@ -4,38 +4,38 @@ import java.time.LocalDate
 
 object Service {
 
-  private def userToAuth(u: User): AuthenticatedUser =
-    AuthenticatedUser(u.id, u.username, u.namaLengkap, u.role)
+  private def userToAuth(user: User): AuthenticatedUser =
+    AuthenticatedUser(user.id, user.username, user.namaLengkap, user.role)
 
-  private def userToJson(u: AuthenticatedUser): ujson.Obj =
-    ujson.Obj("id" -> u.id, "username" -> u.username, "namaLengkap" -> u.namaLengkap, "role" -> u.role.toString)
+  private def userToJson(user: AuthenticatedUser): ujson.Obj =
+    ujson.Obj("id" -> user.id, "username" -> user.username, "namaLengkap" -> user.namaLengkap, "role" -> user.role.toString)
 
   private def cariKomoditasDanLahan(komoditasId: Int, lahanId: Int): Either[String, (Komoditas, Lahan)] =
     for {
-      k <- Database.ambilSemuaKomoditas().find(_.id == komoditasId).toRight("Komoditas tidak ditemukan atau sudah dihapus.")
-      l <- Database.cariLahanById(lahanId).toRight("Lahan tidak ditemukan atau sudah dihapus.")
-    } yield (k, l)
+      komoditas <- Database.ambilSemuaKomoditas().find(_.id == komoditasId).toRight("Komoditas tidak ditemukan atau sudah dihapus.")
+      lahan     <- Database.cariLahanById(lahanId).toRight("Lahan tidak ditemukan atau sudah dihapus.")
+    } yield (komoditas, lahan)
 
   // Higher-Order Function
   private def withEditablePanen(idPanen: Int, actor: AuthenticatedUser)(
-      f: (Panen, Batch) => Either[String, Unit]
+      action: (Panen, Batch) => Either[String, Unit]
   ): Either[String, Unit] = {
     val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
     for {
-      panen <- mapPanen.get(idPanen).toRight("Data panen tidak ditemukan.")
-      batch <- semuaBatch.find(_.idPanen == idPanen).toRight("Data batch tidak ditemukan.")
-      _     <- Logic.validasiHakUbahPanen(actor, panen, batch)
-      res   <- f(panen, batch)
-    } yield res
+      panen  <- mapPanen.get(idPanen).toRight("Data panen tidak ditemukan.")
+      batch  <- semuaBatch.find(_.idPanen == idPanen).toRight("Data batch tidak ditemukan.")
+      _      <- Logic.validasiHakUbahPanen(actor, panen, batch)
+      result <- action(panen, batch)
+    } yield result
   }
 
   // Autentikasi
   def login(username: String, password: String): Either[String, ujson.Obj] =
     Database.cariUserByUsername(username) match {
-      case Some(u) if !u.isActive => Left("Akun Anda sedang dinonaktifkan. Hubungi Admin Gudang.")
-      case Some(u) if Auth.verifyPassword(password, u.password) =>
-        val auth = userToAuth(u)
-        Right(ujson.Obj("token" -> Auth.buatToken(auth), "user" -> userToJson(auth)))
+      case Some(user) if !user.isActive => Left("Akun Anda sedang dinonaktifkan. Hubungi Admin Gudang.")
+      case Some(user) if Auth.verifyPassword(password, user.password) =>
+        val authUser = userToAuth(user)
+        Right(ujson.Obj("token" -> Auth.buatToken(authUser), "user" -> userToJson(authUser)))
       case _ => Left("Username atau kata sandi salah.")
     }
 
@@ -45,22 +45,22 @@ object Service {
 
   // Kelola Petugas
   def ambilSemuaUsers(): ujson.Arr = ujson.Arr.from(
-    Database.ambilSemuaUsers().map { u => // Operasi Koleksi Fungsional
-      ujson.Obj("id" -> u.id, "username" -> u.username, "namaLengkap" -> u.namaLengkap, "role" -> u.role.toString, "isActive" -> u.isActive)
+    Database.ambilSemuaUsers().map { user => // Operasi Koleksi Fungsional
+      ujson.Obj("id" -> user.id, "username" -> user.username, "namaLengkap" -> user.namaLengkap, "role" -> user.role.toString, "isActive" -> user.isActive)
     }
   )
 
-  private def validasiTeks(raw: String, label: String, max: Int): Either[String, String] = {
-    val clean = raw.trim
-    if clean.isEmpty then Left(s"$label tidak boleh kosong.")
-    else if clean.length > max then Left(s"$label maksimal $max karakter.")
-    else Right(clean)
+  private def validasiTeks(rawText: String, label: String, maxLength: Int): Either[String, String] = {
+    val cleanText = rawText.trim
+    if cleanText.isEmpty then Left(s"$label tidak boleh kosong.")
+    else if cleanText.length > maxLength then Left(s"$label maksimal $maxLength karakter.")
+    else Right(cleanText)
   }
 
-  private def validasiPassword(pw: String, label: String = "Kata sandi"): Either[String, String] =
-    if pw.trim.length < 6 then Left(s"$label minimal 6 karakter dan tidak boleh hanya spasi.")
-    else if pw.length > 100 then Left(s"$label maksimal 100 karakter.")
-    else Right(pw)
+  private def validasiPassword(password: String, label: String = "Kata sandi"): Either[String, String] =
+    if password.trim.length < 6 then Left(s"$label minimal 6 karakter dan tidak boleh hanya spasi.")
+    else if password.length > 100 then Left(s"$label maksimal 100 karakter.")
+    else Right(password)
 
   private def validasiKomoditas(nama: String, umur: Int): Either[String, String] =
     for {
@@ -83,7 +83,7 @@ object Service {
     if targetId == actor.id && !isActive then Left("Anda tidak dapat menonaktifkan akun Anda sendiri.")
     else
       Database.cariUserById(targetId).toRight("Pengguna tidak ditemukan.").flatMap { target =>
-        val activeAdmins = Database.ambilSemuaUsers().count(u => u.role == Role.AdminGudang && u.isActive)
+        val activeAdmins = Database.ambilSemuaUsers().count(user => user.role == Role.AdminGudang && user.isActive)
         if target.role == Role.AdminGudang && !isActive && activeAdmins <= 1 then
           Left("Tidak dapat menonaktifkan satu-satunya Admin Gudang aktif.")
         else Right(Database.setUserActive(targetId, isActive))
@@ -133,10 +133,10 @@ object Service {
 
   // Sinkronisasi Batch
   def sinkronisasiBatchHariIni(): (List[Batch], Map[Int, Panen]) = {
-    val mapPanen = Database.ambilSemuaPanen().map(p => p.id -> p).toMap
+    val mapPanen = Database.ambilSemuaPanen().map(panen => panen.id -> panen).toMap
     val hariIni = LocalDate.now()
-    val batchTersinkron = Database.ambilSemuaBatch().flatMap { b => // Operasi Koleksi Fungsional
-      mapPanen.get(b.idPanen).map(p => Logic.buatBatch(b.id, p, p.umurSimpanHari, hariIni, b.sudahDikirim))
+    val batchTersinkron = Database.ambilSemuaBatch().flatMap { batch => // Operasi Koleksi Fungsional
+      mapPanen.get(batch.idPanen).map(panen => Logic.buatBatch(batch.id, panen, panen.umurSimpanHari, hariIni, batch.sudahDikirim))
     }
     (batchTersinkron, mapPanen)
   }
@@ -149,18 +149,18 @@ object Service {
 
   def tambahPanenBaru(komoditasId: Int, lahanId: Int, berat: Double, tanggal: LocalDate, actor: AuthenticatedUser): Either[String, Unit] =
     validasiInputPanen(berat, tanggal).flatMap { _ =>
-      cariKomoditasDanLahan(komoditasId, lahanId).map { (k, l) =>
-        val sisa = Logic.hitungSisaUmur(tanggal, k.umurSimpanHari, LocalDate.now())
-        Database.simpanPanenDanBatch(k.id, l.id, l.nama, actor.id, berat, tanggal, sisa, Logic.tentukanStatus(sisa, k.umurSimpanHari))
+      cariKomoditasDanLahan(komoditasId, lahanId).map { (komoditas, lahan) =>
+        val sisaUmur = Logic.hitungSisaUmur(tanggal, komoditas.umurSimpanHari, LocalDate.now())
+        Database.simpanPanenDanBatch(komoditas.id, lahan.id, lahan.nama, actor.id, berat, tanggal, sisaUmur, Logic.tentukanStatus(sisaUmur, komoditas.umurSimpanHari))
       }
     }
 
   def updatePanen(idPanen: Int, komoditasId: Int, lahanId: Int, berat: Double, tanggal: LocalDate, actor: AuthenticatedUser): Either[String, Unit] =
     validasiInputPanen(berat, tanggal).flatMap { _ =>
       withEditablePanen(idPanen, actor) { (_, _) =>
-        cariKomoditasDanLahan(komoditasId, lahanId).map { (k, l) =>
-          val sisa = Logic.hitungSisaUmur(tanggal, k.umurSimpanHari, LocalDate.now())
-          Database.updatePanen(idPanen, k.id, l.id, l.nama, berat, tanggal, sisa, Logic.tentukanStatus(sisa, k.umurSimpanHari))
+        cariKomoditasDanLahan(komoditasId, lahanId).map { (komoditas, lahan) =>
+          val sisaUmur = Logic.hitungSisaUmur(tanggal, komoditas.umurSimpanHari, LocalDate.now())
+          Database.updatePanen(idPanen, komoditas.id, lahan.id, lahan.nama, berat, tanggal, sisaUmur, Logic.tentukanStatus(sisaUmur, komoditas.umurSimpanHari))
         }
       }
     }
@@ -171,17 +171,17 @@ object Service {
   def getPanenSaya(userId: Int): ujson.Obj = {
     val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
     val panenSaya = Logic.filterPanenMilikUser(mapPanen.values.toList, userId)
-    val mapBatch = semuaBatch.map(b => b.idPanen -> b).toMap
+    val mapBatch = semuaBatch.map(batch => batch.idPanen -> batch).toMap
 
     val items = panenSaya // Function Chaining - Operasi Koleksi Fungsional
       .sortBy(_.id)(Ordering[Int].reverse)
-      .flatMap { p =>
-        mapBatch.get(p.id).map { b =>
+      .flatMap { panen =>
+        mapBatch.get(panen.id).map { batch =>
           ujson.Obj(
-            "idPanen" -> p.id, "idBatch" -> b.id, "komoditasId" -> p.komoditasId, "komoditas" -> p.komoditas,
-            "lahanId" -> p.lahanId.getOrElse(0), "lahan" -> p.lahan, "berat" -> p.beratKg,
-            "tanggalPanen" -> p.tanggalPanen.toString, "sisaUmur" -> b.sisaUmurHari,
-            "status" -> b.status.toString, "sudahDikirim" -> b.sudahDikirim
+            "idPanen" -> panen.id, "idBatch" -> batch.id, "komoditasId" -> panen.komoditasId, "komoditas" -> panen.komoditas,
+            "lahanId" -> panen.lahanId.getOrElse(0), "lahan" -> panen.lahan, "berat" -> panen.beratKg,
+            "tanggalPanen" -> panen.tanggalPanen.toString, "sisaUmur" -> batch.sisaUmurHari,
+            "status" -> batch.status.toString, "sudahDikirim" -> batch.sudahDikirim
           )
         }
       }
@@ -201,24 +201,24 @@ object Service {
     val (aktif, _) = Logic.pisahkanStatusKirim(semuaBatch)
     val rekap = Logic.rekapStatus(aktif)
 
-    val top3Json = Logic.ambilPrioritasUtama(aktif, 3).flatMap { b =>
-      mapPanen.get(b.idPanen).map { p =>
+    val top3Json = Logic.ambilPrioritasUtama(aktif, 3).flatMap { batch =>
+      mapPanen.get(batch.idPanen).map { panen =>
         ujson.Obj(
-          "idBatch" -> b.id, "idPanen" -> p.id, "komoditas" -> p.komoditas, "lahan" -> p.lahan,
-          "berat" -> p.beratKg, "sisaUmur" -> b.sisaUmurHari, "status" -> b.status.toString
+          "idBatch" -> batch.id, "idPanen" -> panen.id, "komoditas" -> panen.komoditas, "lahan" -> panen.lahan,
+          "berat" -> panen.beratKg, "sisaUmur" -> batch.sisaUmurHari, "status" -> batch.status.toString
         )
       }
     }
 
-    val beratAktifMap = aktif.flatMap(b => mapPanen.get(b.idPanen).map(p => (p.komoditas, p.beratKg)))
+    val beratAktifMap = aktif.flatMap(batch => mapPanen.get(batch.idPanen).map(panen => (panen.komoditas, panen.beratKg)))
       .groupBy(_._1).view.mapValues(_.map(_._2).sum).toMap
 
-    val volumeKomoditasJson = Database.ambilSemuaKomoditas().sortBy(_.nama).map { k =>
-      ujson.Obj("komoditas" -> k.nama, "totalBerat" -> beratAktifMap.getOrElse(k.nama, 0.0))
+    val volumeKomoditasJson = Database.ambilSemuaKomoditas().sortBy(_.nama).map { komoditas =>
+      ujson.Obj("komoditas" -> komoditas.nama, "totalBerat" -> beratAktifMap.getOrElse(komoditas.nama, 0.0))
     }
 
     val batchTertuaJson: ujson.Value = Logic.cariBatchTertua(aktif)
-      .flatMap(b => mapPanen.get(b.idPanen).map(p => ujson.Obj("komoditas" -> p.komoditas, "lahan" -> p.lahan, "sisaUmur" -> b.sisaUmurHari)))
+      .flatMap(batch => mapPanen.get(batch.idPanen).map(panen => ujson.Obj("komoditas" -> panen.komoditas, "lahan" -> panen.lahan, "sisaUmur" -> batch.sisaUmurHari)))
       .getOrElse(ujson.Null)
 
     ujson.Obj(
@@ -238,14 +238,14 @@ object Service {
   def getDaftarPrioritas(filterLahanId: Option[Int] = None): ujson.Arr = {
     val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
     val allowedIds = Logic.filterPanenByLahan(mapPanen.values.toList, filterLahanId).map(_.id).toSet
-    val terurut = Logic.urutkanPrioritas(semuaBatch).filter(b => allowedIds.contains(b.idPanen))
-    val listJson = Logic.prosesSemuaBatch(terurut) { b =>
-      mapPanen.get(b.idPanen).map { p =>
+    val terurut = Logic.urutkanPrioritas(semuaBatch).filter(batch => allowedIds.contains(batch.idPanen))
+    val listJson = Logic.prosesSemuaBatch(terurut) { batch =>
+      mapPanen.get(batch.idPanen).map { panen =>
         ujson.Obj(
-          "idBatch" -> b.id, "idPanen" -> p.id, "komoditasId" -> p.komoditasId, "komoditas" -> p.komoditas,
-          "lahanId" -> p.lahanId.getOrElse(0), "lahan" -> p.lahan, "diinputOleh" -> p.diinputOleh,
-          "berat" -> p.beratKg, "tanggalPanen" -> p.tanggalPanen.toString,
-          "sisaUmur" -> b.sisaUmurHari, "status" -> b.status.toString
+          "idBatch" -> batch.id, "idPanen" -> panen.id, "komoditasId" -> panen.komoditasId, "komoditas" -> panen.komoditas,
+          "lahanId" -> panen.lahanId.getOrElse(0), "lahan" -> panen.lahan, "diinputOleh" -> panen.diinputOleh,
+          "berat" -> panen.beratKg, "tanggalPanen" -> panen.tanggalPanen.toString,
+          "sisaUmur" -> batch.sisaUmurHari, "status" -> batch.status.toString
         )
       }
     }.flatten
@@ -261,7 +261,7 @@ object Service {
       batch       <- semuaBatch.find(_.id == idBatch).toRight("Batch tidak ditemukan.")
       validBatch  <- Logic.validasiPengiriman(batch)
       statusKirim = mapPanen.get(validBatch.idPanen)
-        .map(p => Logic.tentukanStatus(Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, tanggalKirim), p.umurSimpanHari).toString)
+        .map(panen => Logic.tentukanStatus(Logic.hitungSisaUmur(panen.tanggalPanen, panen.umurSimpanHari, tanggalKirim), panen.umurSimpanHari).toString)
         .getOrElse(validBatch.status.toString)
       _           <- Either.cond(Database.catatPengiriman(validBatch.id, tanggalKirim, cleanTujuan, statusKirim), (), "Gagal menyimpan pengiriman.")
     } yield validBatch
@@ -274,26 +274,26 @@ object Service {
       filterLahanId: Option[Int] = None
   ): ujson.Obj = {
     val (semuaBatch, mapPanen) = sinkronisasiBatchHariIni()
-    val mapBatch = semuaBatch.map(b => b.id -> b).toMap
+    val mapBatch = semuaBatch.map(batch => batch.id -> batch).toMap
     val hasilTelusur = Logic.telusuriRiwayat(Database.ambilSemuaPengiriman(), filterBulan, filterTujuan)
 
-    val riwayatTerfilter = hasilTelusur.flatMap { kirim =>
+    val riwayatTerfilter = hasilTelusur.flatMap { pengiriman =>
       for {
-        b <- mapBatch.get(kirim.idBatch)
-        p <- mapPanen.get(b.idPanen)
-        sisaKirim = Logic.hitungSisaUmur(p.tanggalPanen, p.umurSimpanHari, kirim.tanggalKirim)
-        stat = StatusKesegaran.values.find(_.toString.equalsIgnoreCase(kirim.statusKirim))
-          .getOrElse(Logic.tentukanStatus(sisaKirim, p.umurSimpanHari))
-        if Logic.cocokFilterRiwayat(p, stat, filterStatus, filterLahanId)
-      } yield (kirim, b, p, stat)
+        batch <- mapBatch.get(pengiriman.idBatch)
+        panen <- mapPanen.get(batch.idPanen)
+        sisaKirim = Logic.hitungSisaUmur(panen.tanggalPanen, panen.umurSimpanHari, pengiriman.tanggalKirim)
+        statusKesegaran = StatusKesegaran.values.find(_.toString.equalsIgnoreCase(pengiriman.statusKirim))
+          .getOrElse(Logic.tentukanStatus(sisaKirim, panen.umurSimpanHari))
+        if Logic.cocokFilterRiwayat(panen, statusKesegaran, filterStatus, filterLahanId)
+      } yield (pengiriman, batch, panen, statusKesegaran)
     }
 
     val batchTerkirim = riwayatTerfilter.map(_._2)
-    val jsonRiwayat = riwayatTerfilter.map { (kirim, b, p, stat) =>
+    val jsonRiwayat = riwayatTerfilter.map { (pengiriman, batch, panen, statusKesegaran) =>
       ujson.Obj(
-        "idPengiriman" -> kirim.id, "idBatch" -> b.id, "komoditas" -> p.komoditas, "lahan" -> p.lahan,
-        "diinputOleh" -> p.diinputOleh, "berat" -> p.beratKg, "tanggalKirim" -> kirim.tanggalKirim.toString,
-        "tujuan" -> kirim.tujuan, "statusKesegaran" -> stat.toString
+        "idPengiriman" -> pengiriman.id, "idBatch" -> batch.id, "komoditas" -> panen.komoditas, "lahan" -> panen.lahan,
+        "diinputOleh" -> panen.diinputOleh, "berat" -> panen.beratKg, "tanggalKirim" -> pengiriman.tanggalKirim.toString,
+        "tujuan" -> pengiriman.tujuan, "statusKesegaran" -> statusKesegaran.toString
       )
     }
 

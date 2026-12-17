@@ -12,8 +12,8 @@ object Auth {
 
   private val DefaultTtlSeconds = 86400L
   private lazy val defaultSecret = Database.loadConfig("AUTH_SECRET", "auth.secret", "FreshTrack-FP-Scala3-Secret-Key-2026")
-  private val urlEnc = Base64.getUrlEncoder.withoutPadding()
-  private val urlDec = Base64.getUrlDecoder
+  private val urlEncoder = Base64.getUrlEncoder.withoutPadding()
+  private val urlDecoder = Base64.getUrlDecoder
 
   // Pure Function
   def verifyPassword(plain: String, stored: String): Boolean = plain == stored
@@ -38,16 +38,16 @@ object Auth {
       "role" -> user.role.toString,
       "exp" -> (nowEpoch + ttlSeconds).toDouble
     ).render()
-    val payloadB64 = urlEnc.encodeToString(payload.getBytes(StandardCharsets.UTF_8))
-    val sigB64 = urlEnc.encodeToString(hmacSha256(payloadB64, secret))
-    s"$payloadB64.$sigB64"
+    val encodedPayload = urlEncoder.encodeToString(payload.getBytes(StandardCharsets.UTF_8))
+    val encodedSignature = urlEncoder.encodeToString(hmacSha256(encodedPayload, secret))
+    s"$encodedPayload.$encodedSignature"
   }
 
   // Pure Function
-  def ekstrakBearerToken(headerOpt: Option[String]): Either[String, String] =
-    headerOpt.map(_.trim).filter(_.startsWith("Bearer ")) match {
-      case Some(raw) =>
-        val token = raw.stripPrefix("Bearer ").trim
+  def ekstrakBearerToken(authorizationHeader: Option[String]): Either[String, String] =
+    authorizationHeader.map(_.trim).filter(_.startsWith("Bearer ")) match {
+      case Some(headerValue) =>
+        val token = headerValue.stripPrefix("Bearer ").trim
         Either.cond(token.nonEmpty, token, "Token autentikasi kosong.")
       case None => Left("Autentikasi diperlukan. Silakan login terlebih dahulu.")
     }
@@ -59,17 +59,17 @@ object Auth {
       nowEpoch: Long = Instant.now().getEpochSecond
   ): Either[String, AuthenticatedUser] =
     token.split("\\.", -1) match {
-      case Array(payloadB64, sigB64) =>
+      case Array(encodedPayload, encodedSignature) =>
         Try {
-          val sigOk = MessageDigest.isEqual(urlDec.decode(sigB64), hmacSha256(payloadB64, secret))
-          if !sigOk then Left("Token tidak valid.")
+          val signatureValid = MessageDigest.isEqual(urlDecoder.decode(encodedSignature), hmacSha256(encodedPayload, secret))
+          if !signatureValid then Left("Token tidak valid.")
           else {
-            val json = ujson.read(new String(urlDec.decode(payloadB64), StandardCharsets.UTF_8))
+            val json = ujson.read(new String(urlDecoder.decode(encodedPayload), StandardCharsets.UTF_8))
             if nowEpoch > json("exp").num.toLong then Left("Sesi login telah berakhir. Silakan login kembali.")
             else
               Logic.parseRole(json("role").str)
                 .toRight("Role pengguna pada token tidak dikenali.")
-                .map(r => AuthenticatedUser(json("id").num.toInt, json("username").str, json("namaLengkap").str, r))
+                .map(role => AuthenticatedUser(json("id").num.toInt, json("username").str, json("namaLengkap").str, role))
           }
         }.getOrElse(Left("Format token tidak valid."))
       case _ => Left("Format token tidak valid.")

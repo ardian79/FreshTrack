@@ -7,28 +7,28 @@ import java.util.Properties
 import scala.util.Using
 
 object Database {
-  private val props: Properties = {
-    val p = new Properties()
-    Option(getClass.getClassLoader.getResourceAsStream("application.conf")).foreach(Using.resource(_)(p.load))
-    p
+  private val properties: Properties = {
+    val loadedProperties = new Properties()
+    Option(getClass.getClassLoader.getResourceAsStream("application.conf")).foreach(Using.resource(_)(loadedProperties.load))
+    loadedProperties
   }
 
   def loadConfig(envKey: String, propKey: String, defaultVal: String): String =
-    sys.env.getOrElse(envKey, props.getProperty(propKey, defaultVal)).replace("\"", "").trim
+    sys.env.getOrElse(envKey, properties.getProperty(propKey, defaultVal)).replace("\"", "").trim
 
-  private lazy val xa: Transactor = {
-    val ds = new PGSimpleDataSource()
-    ds.setURL(loadConfig("DB_URL", "db.url", "jdbc:postgresql://localhost:5432/FreshTrack"))
-    ds.setUser(loadConfig("DB_USER", "db.user", "postgres"))
-    ds.setPassword(loadConfig("DB_PASSWORD", "db.password", ""))
-    Transactor(ds)
+  private lazy val transactor: Transactor = {
+    val dataSource = new PGSimpleDataSource()
+    dataSource.setURL(loadConfig("DB_URL", "db.url", "jdbc:postgresql://localhost:5432/FreshTrack"))
+    dataSource.setUser(loadConfig("DB_USER", "db.user", "postgres"))
+    dataSource.setPassword(loadConfig("DB_PASSWORD", "db.password", ""))
+    Transactor(dataSource)
   }
 
   // Codec ORM Magnum
   given DbCodec[LocalDate] = DbCodec[java.sql.Date].biMap(_.toLocalDate, java.sql.Date.valueOf)
-  given DbCodec[Role]      = DbCodec[String].biMap(s => Logic.parseRole(s).getOrElse(Role.PetugasLapangan), _.toString)
+  given DbCodec[Role]      = DbCodec[String].biMap(rawRole => Logic.parseRole(rawRole).getOrElse(Role.PetugasLapangan), _.toString)
   given DbCodec[StatusKesegaran] = DbCodec[String].biMap(
-    s => StatusKesegaran.values.find(_.toString.equalsIgnoreCase(s)).getOrElse(StatusKesegaran.Segar),
+    rawStatus => StatusKesegaran.values.find(_.toString.equalsIgnoreCase(rawStatus)).getOrElse(StatusKesegaran.Segar),
     _.toString
   )
   given DbCodec[Komoditas]  = DbCodec.derived
@@ -39,8 +39,8 @@ object Database {
   given DbCodec[Pengiriman] = DbCodec.derived
 
   // Higher-Order Function
-  private def read[A](f: DbCon ?=> A): A  = connect(xa)(f)
-  private def write[A](f: DbTx ?=> A): A  = transact(xa)(f)
+  private def read[A](action: DbCon ?=> A): A  = connect(transactor)(action)
+  private def write[A](action: DbTx ?=> A): A  = transact(transactor)(action)
 
   // Users
   def cariUserByUsername(username: String): Option[User] = read {
@@ -59,8 +59,8 @@ object Database {
   }
 
   def simpanUser(username: String, password: String, namaLengkap: String, role: Role): Unit = write {
-    val r = role.toString
-    sql"INSERT INTO users (username, password, nama_lengkap, role, is_active) VALUES (${username.trim.toLowerCase}, $password, ${namaLengkap.trim}, $r, TRUE)"
+    val roleString = role.toString
+    sql"INSERT INTO users (username, password, nama_lengkap, role, is_active) VALUES (${username.trim.toLowerCase}, $password, ${namaLengkap.trim}, $roleString, TRUE)"
       .update.run()
   }
 
@@ -156,8 +156,8 @@ object Database {
     val panenId =
       sql"INSERT INTO panen (komoditas_id, lahan, lahan_id, user_id, berat_kg, tanggal_panen) VALUES ($komoditasId, ${namaLahan.trim}, $lahanId, $userId, $beratKg, $tanggalPanen) RETURNING id"
         .query[Int].run().head
-    val st = status.toString
-    sql"INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES ($panenId, $sisaUmur, $st, FALSE)"
+    val statusString = status.toString
+    sql"INSERT INTO batch (panen_id, sisa_umur_hari, status, sudah_dikirim) VALUES ($panenId, $sisaUmur, $statusString, FALSE)"
       .update.run()
   }
 
@@ -173,8 +173,8 @@ object Database {
   ): Unit = write {
     sql"UPDATE panen SET komoditas_id = $komoditasId, lahan_id = $lahanId, lahan = ${namaLahan.trim}, berat_kg = $beratKg, tanggal_panen = $tanggalPanen WHERE id = $idPanen"
       .update.run()
-    val st = status.toString
-    sql"UPDATE batch SET sisa_umur_hari = $sisaUmur, status = $st WHERE panen_id = $idPanen AND sudah_dikirim = FALSE"
+    val statusString = status.toString
+    sql"UPDATE batch SET sisa_umur_hari = $sisaUmur, status = $statusString WHERE panen_id = $idPanen AND sudah_dikirim = FALSE"
       .update.run()
   }
 

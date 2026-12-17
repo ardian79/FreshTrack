@@ -60,19 +60,19 @@ object Logic {
   // Pure Function - Function Chaining - Lambda Expression - Operasi Koleksi Fungsional
   def urutkanPrioritas(batches: List[Batch]): List[Batch] =
     batches
-      .filter(b => !b.sudahDikirim)
-      .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
+      .filter(batch => !batch.sudahDikirim)
+      .sortBy(batch => (bobotUrgensi(batch.status), batch.sisaUmurHari))
 
   // Pure Function - Function Chaining - Lambda Expression - Operasi Koleksi Fungsional
   def ambilPrioritasUtama(batches: List[Batch], jumlah: Int): List[Batch] =
     batches
-      .filter(b => !b.sudahDikirim)
-      .sortBy(b => (bobotUrgensi(b.status), b.sisaUmurHari))
+      .filter(batch => !batch.sudahDikirim)
+      .sortBy(batch => (bobotUrgensi(batch.status), batch.sisaUmurHari))
       .take(jumlah)
 
   // Pure Function - Lambda Expression - Operasi Koleksi Fungsional
   def filterBatchKritis(batches: List[Batch]): List[Batch] =
-    batches.filter(b => !b.sudahDikirim && b.status == Kritis)
+    batches.filter(batch => !batch.sudahDikirim && batch.status == Kritis)
 
   // Pure Function - Either
   def validasiPengiriman(batch: Batch): Either[String, Batch] =
@@ -83,12 +83,12 @@ object Logic {
 
   // Pure Function - Operasi Koleksi Fungsional (Partition)
   def pisahkanStatusKirim(batches: List[Batch]): (List[Batch], List[Batch]) =
-    batches.partition(b => !b.sudahDikirim)
+    batches.partition(batch => !batch.sudahDikirim)
 
   // Pure Function - Function Chaining - Lambda Expression - Operasi Koleksi Fungsional
   def rekapStatus(batches: List[Batch]): Map[StatusKesegaran, Int] =
     batches
-      .groupBy(b => b.status)
+      .groupBy(batch => batch.status)
       .map((status, daftar) => (status, daftar.size))
 
   // Pure Function - Fold Left - Operasi Koleksi Fungsional
@@ -99,8 +99,8 @@ object Logic {
     }
 
   // Higher-Order Function - Lambda Expression - Operasi Koleksi Fungsional
-  def prosesSemuaBatch[A](batches: List[Batch])(f: Batch => A): List[A] =
-    batches.map(b => f(b))
+  def prosesSemuaBatch[A](batches: List[Batch])(fungsi: Batch => A): List[A] =
+    batches.map(batch => fungsi(batch))
 
   // Pure Function - Tail Rekursi - Pattern Matching - Option
   @tailrec
@@ -114,14 +114,14 @@ object Logic {
       case Nil => akumulator.reverse
       case head :: tail =>
         val cocokBulan = filterBulan.forall(bulan => head.tanggalKirim.getMonthValue == bulan)
-        val cocokTujuan = filterTujuan.forall(tj => tj.trim.isEmpty || head.tujuan.toLowerCase.contains(tj.trim.toLowerCase))
+        val cocokTujuan = filterTujuan.forall(tujuan => tujuan.trim.isEmpty || head.tujuan.toLowerCase.contains(tujuan.trim.toLowerCase))
         if cocokBulan && cocokTujuan then telusuriRiwayat(tail, filterBulan, filterTujuan, head :: akumulator)
         else telusuriRiwayat(tail, filterBulan, filterTujuan, akumulator)
     }
 
   // Pure Function - Tail Rekursi - Pattern Matching - Option
   def cariBatchTertua(batches: List[Batch]): Option[Batch] = {
-    val aktif = batches.filter(b => !b.sudahDikirim)
+    val aktif = batches.filter(batch => !batch.sudahDikirim)
 
     @tailrec
     def telusuri(sisa: List[Batch], kandidat: Batch): Batch =
@@ -160,13 +160,13 @@ object Logic {
 
   // Pure Function - Lambda Expression - Operasi Koleksi Fungsional
   def filterPanenMilikUser(daftarPanen: List[Panen], userId: Int): List[Panen] =
-    daftarPanen.filter(p => p.userId.contains(userId))
+    daftarPanen.filter(panen => panen.userId.contains(userId))
 
   // Pure Function - Option - Pattern Matching - Lambda Expression - Operasi Koleksi Fungsional
   def filterPanenByLahan(daftarPanen: List[Panen], filterLahanId: Option[Int]): List[Panen] =
     filterLahanId match {
       case None          => daftarPanen
-      case Some(lahanId) => daftarPanen.filter(p => p.lahanId.contains(lahanId))
+      case Some(lahanId) => daftarPanen.filter(panen => panen.lahanId.contains(lahanId))
     }
 
   // Pure Function - Option - Lambda Expression
@@ -176,6 +176,6 @@ object Logic {
       filterStatus: Option[String],
       filterLahanId: Option[Int]
   ): Boolean =
-    filterStatus.forall(st => st.isEmpty || status.toString.equalsIgnoreCase(st.trim)) &&
-      filterLahanId.forall(lid => panen.lahanId.contains(lid))
+    filterStatus.forall(teksStatus => teksStatus.isEmpty || status.toString.equalsIgnoreCase(teksStatus.trim)) &&
+      filterLahanId.forall(lahanId => panen.lahanId.contains(lahanId))
 }

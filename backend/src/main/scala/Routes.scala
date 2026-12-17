@@ -15,189 +15,189 @@ object Routes extends cask.Routes {
   private def jsonResponse(body: ujson.Value, statusCode: Int = 200): cask.Response[String] =
     cask.Response(body.render(), statusCode = statusCode, headers = jsonHeaders)
 
-  private def errJson(pesan: String, statusCode: Int): cask.Response[String] =
+  private def errorJson(pesan: String, statusCode: Int): cask.Response[String] =
     jsonResponse(ujson.Obj("status" -> "gagal", "pesan" -> pesan), statusCode)
 
-  private def parseTanggal(raw: String): LocalDate =
-    if raw.trim.nonEmpty then LocalDate.parse(raw.trim) else LocalDate.now()
+  private def parseTanggal(rawTanggal: String): LocalDate =
+    if rawTanggal.trim.nonEmpty then LocalDate.parse(rawTanggal.trim) else LocalDate.now()
 
-  private def headerAuth(req: cask.Request): Option[String] =
-    req.headers.collectFirst { case (k, v) if k.equalsIgnoreCase("authorization") => v }.flatMap(_.headOption)
+  private def headerAuth(request: cask.Request): Option[String] =
+    request.headers.collectFirst { case (headerName, headerValues) if headerName.equalsIgnoreCase("authorization") => headerValues }.flatMap(_.headOption)
 
-  private def findSqlException(e: Throwable): Option[SQLException] =
-    Iterator.iterate(e)(_.getCause).takeWhile(_ != null).collectFirst { case se: SQLException => se }
+  private def findSqlException(throwable: Throwable): Option[SQLException] =
+    Iterator.iterate(throwable)(_.getCause).takeWhile(_ != null).collectFirst { case sqlException: SQLException => sqlException }
 
-  private def handleException(e: Throwable): cask.Response[String] = e match {
+  private def handleException(throwable: Throwable): cask.Response[String] = throwable match {
     case _: DateTimeParseException =>
-      errJson("Format tanggal tidak valid.", 400)
-    case iae: IllegalArgumentException =>
-      val clean = Option(iae.getMessage).map(_.stripPrefix("requirement failed: ").trim).filter(_.nonEmpty)
-      errJson(clean.getOrElse("Data input tidak valid."), 400)
+      errorJson("Format tanggal tidak valid.", 400)
+    case illegalArgumentException: IllegalArgumentException =>
+      val cleanMessage = Option(illegalArgumentException.getMessage).map(_.stripPrefix("requirement failed: ").trim).filter(_.nonEmpty)
+      errorJson(cleanMessage.getOrElse("Data input tidak valid."), 400)
     case _: NoSuchElementException =>
-      errJson("Data permintaan tidak lengkap.", 400)
+      errorJson("Data permintaan tidak lengkap.", 400)
     case _: ujson.ParseException | _: ujson.Value.InvalidData | _: NumberFormatException =>
-      errJson("Format data tidak valid. Pastikan semua kolom diisi dengan benar.", 400)
+      errorJson("Format data tidak valid. Pastikan semua kolom diisi dengan benar.", 400)
     case other =>
       System.err.println(s"[FreshTrack Error] ${other.getClass.getSimpleName}: ${other.getMessage}")
       findSqlException(other) match {
-        case Some(se) if se.getSQLState == "23505" =>
-          errJson("Data dengan nama atau identitas tersebut sudah terdaftar.", 400)
-        case Some(se) if se.getSQLState == "22001" =>
-          errJson("Input melebihi batas panjang karakter yang diizinkan.", 400)
-        case Some(se) if se.getSQLState == "42P01" =>
-          errJson("Basis data belum siap. Pastikan skrip inisialisasi database sudah dijalankan.", 500)
-        case Some(se) if Option(se.getSQLState).exists(_.startsWith("08")) =>
-          errJson("Tidak dapat terhubung ke server basis data. Coba beberapa saat lagi.", 503)
+        case Some(sqlException) if sqlException.getSQLState == "23505" =>
+          errorJson("Data dengan nama atau identitas tersebut sudah terdaftar.", 400)
+        case Some(sqlException) if sqlException.getSQLState == "22001" =>
+          errorJson("Input melebihi batas panjang karakter yang diizinkan.", 400)
+        case Some(sqlException) if sqlException.getSQLState == "42P01" =>
+          errorJson("Basis data belum siap. Pastikan skrip inisialisasi database sudah dijalankan.", 500)
+        case Some(sqlException) if Option(sqlException.getSQLState).exists(_.startsWith("08")) =>
+          errorJson("Tidak dapat terhubung ke server basis data. Coba beberapa saat lagi.", 503)
         case _ =>
-          errJson("Terjadi kesalahan pada server. Silakan coba lagi.", 500)
+          errorJson("Terjadi kesalahan pada server. Silakan coba lagi.", 500)
       }
   }
 
   // Higher-Order Function - Middleware Otorisasi
-  private def withAuth(allowedRoles: Set[Role])(req: cask.Request)(
+  private def withAuth(allowedRoles: Set[Role])(request: cask.Request)(
       handler: AuthenticatedUser => Either[String, ujson.Value]
   ): cask.Response[String] = {
     Try {
       for {
-        tokenUser  <- Auth.ekstrakDanVerifikasi()(headerAuth(req))
+        tokenUser  <- Auth.ekstrakDanVerifikasi()(headerAuth(request))
         activeUser <- Service.verifikasiSesiAktif(tokenUser)
       } yield activeUser
     } match {
-      case Failure(e)        => handleException(e)
-      case Success(Left(msg)) => errJson(msg, 401)
+      case Failure(throwable)     => handleException(throwable)
+      case Success(Left(message)) => errorJson(message, 401)
       case Success(Right(user)) =>
         Logic.validasiAksesRole(user, allowedRoles) match {
-          case Left(msg) => errJson(msg, 403)
+          case Left(message) => errorJson(message, 403)
           case Right(validUser) =>
             Try(handler(validUser)) match {
-              case Success(Right(res)) => jsonResponse(res)
-              case Success(Left(msg))  => errJson(msg, 400)
-              case Failure(e)          => handleException(e)
+              case Success(Right(responseBody)) => jsonResponse(responseBody)
+              case Success(Left(message))       => errorJson(message, 400)
+              case Failure(throwable)           => handleException(throwable)
             }
         }
     }
   }
 
   // Higher-Order Function
-  private def withAuthJson(allowedRoles: Set[Role])(req: cask.Request)(
+  private def withAuthJson(allowedRoles: Set[Role])(request: cask.Request)(
       handler: (AuthenticatedUser, ujson.Value) => Either[String, ujson.Value]
-  ): cask.Response[String] = withAuth(allowedRoles)(req)(user => handler(user, ujson.read(req.text())))
+  ): cask.Response[String] = withAuth(allowedRoles)(request)(user => handler(user, ujson.read(request.text())))
 
   @cask.get("/")
   def root() = cask.Redirect("/public/index.html")
 
   @cask.post("/api/login")
-  def postLogin(req: cask.Request) =
+  def postLogin(request: cask.Request) =
     Try {
-      val b = ujson.read(req.text())
-      val (u, p) = (b("username").str, b("password").str)
-      require(u.trim.nonEmpty, "Username wajib diisi.")
-      require(p.nonEmpty, "Kata sandi wajib diisi.")
-      Service.login(u, p)
+      val body = ujson.read(request.text())
+      val (username, password) = (body("username").str, body("password").str)
+      require(username.trim.nonEmpty, "Username wajib diisi.")
+      require(password.nonEmpty, "Kata sandi wajib diisi.")
+      Service.login(username, password)
     } match {
-      case Success(Right(res)) => jsonResponse(res)
-      case Success(Left(msg))  => errJson(msg, 401)
-      case Failure(e)          => handleException(e)
+      case Success(Right(responseBody)) => jsonResponse(responseBody)
+      case Success(Left(message))       => errorJson(message, 401)
+      case Failure(throwable)           => handleException(throwable)
     }
 
   @cask.get("/api/me")
-  def getMe(req: cask.Request) = withAuth(SemuaRole)(req) { u =>
-    Right(ujson.Obj("id" -> u.id, "username" -> u.username, "namaLengkap" -> u.namaLengkap, "role" -> u.role.toString))
+  def getMe(request: cask.Request) = withAuth(SemuaRole)(request) { user =>
+    Right(ujson.Obj("id" -> user.id, "username" -> user.username, "namaLengkap" -> user.namaLengkap, "role" -> user.role.toString))
   }
 
   @cask.get("/api/dashboard")
-  def getDashboard(req: cask.Request) = withAuth(AdminOnly)(req)(_ => Right(Service.getDataDashboard()))
+  def getDashboard(request: cask.Request) = withAuth(AdminOnly)(request)(_ => Right(Service.getDataDashboard()))
 
   // Komoditas
   @cask.get("/api/komoditas")
-  def getKomoditas(req: cask.Request) = withAuth(SemuaRole)(req) { _ =>
-    Right(ujson.Arr.from(Database.ambilSemuaKomoditas().map { k => // Operasi Koleksi Fungsional
-      ujson.Obj("id" -> k.id, "nama" -> k.nama, "umur" -> k.umurSimpanHari)
+  def getKomoditas(request: cask.Request) = withAuth(SemuaRole)(request) { _ =>
+    Right(ujson.Arr.from(Database.ambilSemuaKomoditas().map { komoditas => // Operasi Koleksi Fungsional
+      ujson.Obj("id" -> komoditas.id, "nama" -> komoditas.nama, "umur" -> komoditas.umurSimpanHari)
     }))
   }
 
   @cask.post("/api/komoditas")
-  def postKomoditas(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.tambahKomoditas(b("nama").str, b("umur").num.toInt).flatMap(_ => okJson)
+  def postKomoditas(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.tambahKomoditas(body("nama").str, body("umur").num.toInt).flatMap(_ => okJson)
   }
 
   @cask.post("/api/komoditas/update")
-  def updateKomoditas(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.updateKomoditas(b("id").num.toInt, b("nama").str, b("umur").num.toInt).flatMap(_ => okJson)
+  def updateKomoditas(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.updateKomoditas(body("id").num.toInt, body("nama").str, body("umur").num.toInt).flatMap(_ => okJson)
   }
 
   @cask.post("/api/komoditas/delete/:id")
-  def deleteKomoditas(id: Int, req: cask.Request) = withAuth(AdminOnly)(req)(_ => Service.hapusKomoditas(id).flatMap(_ => okJson))
+  def deleteKomoditas(id: Int, request: cask.Request) = withAuth(AdminOnly)(request)(_ => Service.hapusKomoditas(id).flatMap(_ => okJson))
 
   // Lahan
   @cask.get("/api/lahan")
-  def getLahan(req: cask.Request) = withAuth(SemuaRole)(req) { _ =>
-    Right(ujson.Arr.from(Database.ambilSemuaLahan().map(l => ujson.Obj("id" -> l.id, "nama" -> l.nama)))) // Operasi Koleksi Fungsional
+  def getLahan(request: cask.Request) = withAuth(SemuaRole)(request) { _ =>
+    Right(ujson.Arr.from(Database.ambilSemuaLahan().map(lahan => ujson.Obj("id" -> lahan.id, "nama" -> lahan.nama)))) // Operasi Koleksi Fungsional
   }
 
   @cask.post("/api/lahan")
-  def postLahan(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.tambahLahan(b("nama").str).flatMap(_ => okJson)
+  def postLahan(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.tambahLahan(body("nama").str).flatMap(_ => okJson)
   }
 
   @cask.post("/api/lahan/update")
-  def updateLahan(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.updateLahan(b("id").num.toInt, b("nama").str).flatMap(_ => okJson)
+  def updateLahan(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.updateLahan(body("id").num.toInt, body("nama").str).flatMap(_ => okJson)
   }
 
   @cask.post("/api/lahan/delete/:id")
-  def deleteLahan(id: Int, req: cask.Request) = withAuth(AdminOnly)(req)(_ => Service.hapusLahan(id).flatMap(_ => okJson))
+  def deleteLahan(id: Int, request: cask.Request) = withAuth(AdminOnly)(request)(_ => Service.hapusLahan(id).flatMap(_ => okJson))
 
   // Panen
   @cask.post("/api/panen")
-  def postPanen(req: cask.Request) = withAuthJson(SemuaRole)(req) { (user, b) =>
-    Service.tambahPanenBaru(b("komoditasId").num.toInt, b("lahanId").num.toInt, b("berat").num, parseTanggal(b("tanggal").str), user)
+  def postPanen(request: cask.Request) = withAuthJson(SemuaRole)(request) { (user, body) =>
+    Service.tambahPanenBaru(body("komoditasId").num.toInt, body("lahanId").num.toInt, body("berat").num, parseTanggal(body("tanggal").str), user)
       .flatMap(_ => okJson)
   }
 
   @cask.post("/api/panen/update")
-  def updatePanen(req: cask.Request) = withAuthJson(SemuaRole)(req) { (user, b) =>
-    Service.updatePanen(b("idPanen").num.toInt, b("komoditasId").num.toInt, b("lahanId").num.toInt, b("berat").num, parseTanggal(b("tanggal").str), user)
+  def updatePanen(request: cask.Request) = withAuthJson(SemuaRole)(request) { (user, body) =>
+    Service.updatePanen(body("idPanen").num.toInt, body("komoditasId").num.toInt, body("lahanId").num.toInt, body("berat").num, parseTanggal(body("tanggal").str), user)
       .flatMap(_ => okJson)
   }
 
   @cask.post("/api/panen/delete/:id")
-  def deletePanen(id: Int, req: cask.Request) = withAuth(SemuaRole)(req)(user => Service.hapusPanen(id, user).flatMap(_ => okJson))
+  def deletePanen(id: Int, request: cask.Request) = withAuth(SemuaRole)(request)(user => Service.hapusPanen(id, user).flatMap(_ => okJson))
 
   @cask.get("/api/panen/saya")
-  def getPanenSaya(req: cask.Request) = withAuth(SemuaRole)(req)(user => Right(Service.getPanenSaya(user.id)))
+  def getPanenSaya(request: cask.Request) = withAuth(SemuaRole)(request)(user => Right(Service.getPanenSaya(user.id)))
 
   // Prioritas, Pengiriman & Riwayat
   @cask.get("/api/prioritas")
-  def getPrioritas(lahanId: Option[Int] = None, req: cask.Request) =
-    withAuth(AdminOnly)(req)(_ => Right(Service.getDaftarPrioritas(lahanId.filter(_ > 0))))
+  def getPrioritas(lahanId: Option[Int] = None, request: cask.Request) =
+    withAuth(AdminOnly)(request)(_ => Right(Service.getDaftarPrioritas(lahanId.filter(_ > 0))))
 
   @cask.post("/api/kirim")
-  def postKirim(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.eksekusiPengiriman(b("idBatch").num.toInt, b("tujuan").str, parseTanggal(b("tanggalKirim").str)).flatMap(_ => okJson)
+  def postKirim(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.eksekusiPengiriman(body("idBatch").num.toInt, body("tujuan").str, parseTanggal(body("tanggalKirim").str)).flatMap(_ => okJson)
   }
 
   @cask.get("/api/riwayat")
-  def getRiwayat(bulan: Option[Int] = None, status: Option[String] = None, tujuan: Option[String] = None, lahanId: Option[Int] = None, req: cask.Request) =
-    withAuth(AdminOnly)(req)(_ => Right(Service.getRiwayatDanRekap(bulan, status, tujuan, lahanId.filter(_ > 0))))
+  def getRiwayat(bulan: Option[Int] = None, status: Option[String] = None, tujuan: Option[String] = None, lahanId: Option[Int] = None, request: cask.Request) =
+    withAuth(AdminOnly)(request)(_ => Right(Service.getRiwayatDanRekap(bulan, status, tujuan, lahanId.filter(_ > 0))))
 
   // Kelola Petugas
   @cask.get("/api/users")
-  def getUsers(req: cask.Request) = withAuth(AdminOnly)(req)(_ => Right(Service.ambilSemuaUsers()))
+  def getUsers(request: cask.Request) = withAuth(AdminOnly)(request)(_ => Right(Service.ambilSemuaUsers()))
 
   @cask.post("/api/users")
-  def postUser(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.tambahPetugas(b("username").str, b("password").str, b("namaLengkap").str).flatMap(_ => okJson)
+  def postUser(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.tambahPetugas(body("username").str, body("password").str, body("namaLengkap").str).flatMap(_ => okJson)
   }
 
   @cask.post("/api/users/status")
-  def postUserStatus(req: cask.Request) = withAuthJson(AdminOnly)(req) { (actor, b) =>
-    Service.ubahStatusUser(b("id").num.toInt, b("isActive").bool, actor).flatMap(_ => okJson)
+  def postUserStatus(request: cask.Request) = withAuthJson(AdminOnly)(request) { (actor, body) =>
+    Service.ubahStatusUser(body("id").num.toInt, body("isActive").bool, actor).flatMap(_ => okJson)
   }
 
   @cask.post("/api/users/reset-password")
-  def postResetPassword(req: cask.Request) = withAuthJson(AdminOnly)(req) { (_, b) =>
-    Service.resetPasswordUser(b("id").num.toInt, b("password").str).flatMap(_ => okJson)
+  def postResetPassword(request: cask.Request) = withAuthJson(AdminOnly)(request) { (_, body) =>
+    Service.resetPasswordUser(body("id").num.toInt, body("password").str).flatMap(_ => okJson)
   }
 
   @cask.staticFiles("/public")
