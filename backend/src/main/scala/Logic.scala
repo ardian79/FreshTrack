@@ -81,7 +81,7 @@ object Logic {
     else
       Right(batch)
 
-  // Pure Function - Operasi Koleksi Fungsional (Partition)
+  // Pure Function - Operasi Koleksi Fungsional
   def pisahkanStatusKirim(batches: List[Batch]): (List[Batch], List[Batch]) =
     batches.partition(batch => !batch.sudahDikirim)
 

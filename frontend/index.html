@@ -128,7 +128,7 @@
             </div>
         </aside>
 
-        <main class="flex-1 flex flex-col h-full overflow-y-auto relative pb-24 md:pb-8 bg-emerald-50/35" role="main">
+        <main class="flex-1 flex flex-col h-full overflow-y-auto relative pb-24 md:pb-0 bg-emerald-50/35" role="main">
             <div class="p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6 pb-28 md:pb-8">
                 <div id="page-dashboard" class="page hidden space-y-6">
                     <div class="relative rounded-2xl overflow-hidden border border-slate-200/80 h-40 md:h-48 flex items-center">
@@ -275,14 +275,14 @@
                 <div id="page-panen-saya" class="page hidden space-y-5">
                     <div>
                         <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Panen Saya</h2>
-                        <p class="text-sm text-slate-500 mt-0.5">Daftar hasil panen yang Anda input. Data dapat diubah atau dihapus selama belum dikirim Admin Gudang.</p>
+                        <p class="text-sm text-slate-500 mt-0.5">Daftar hasil panen yang Anda input dan dapat diubah atau dihapus sebelum dikirim Admin Gudang</p>
                     </div>
                     <div id="rekap-panen-saya" class="grid grid-cols-2 md:grid-cols-4 gap-3.5"></div>
                     <div class="bg-white rounded-xl border border-slate-200/80 shadow-sm overflow-hidden">
-                        <div class="overflow-x-auto">
+                        <div tabindex="0" role="region" aria-labelledby="panen-saya-table-caption" class="overflow-auto min-h-[240px] max-h-[calc(100vh-20.5rem)]">
                             <table class="w-full whitespace-nowrap text-sm text-center">
-                                <caption class="sr-only">Daftar hasil panen milik petugas yang sedang login</caption>
-                                <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700">
+                                <caption id="panen-saya-table-caption" class="sr-only">Daftar hasil panen milik petugas yang sedang login</caption>
+                                <thead class="bg-emerald-800 text-xs font-semibold uppercase tracking-wider text-emerald-50 border-b border-emerald-700 sticky top-0 z-10">
                                     <tr><th scope="col" class="px-5 py-3.5 text-left">Komoditas</th><th scope="col" class="px-5 py-3.5 text-center">Lahan</th><th scope="col" class="px-5 py-3.5 text-center">Berat</th><th scope="col" class="px-5 py-3.5 text-center">Tanggal Panen</th><th scope="col" class="px-5 py-3.5 text-center">Status</th><th scope="col" class="px-5 py-3.5 text-center">Aksi</th></tr>
                                 </thead>
                                 <tbody id="tabel-panen-saya" class="divide-y divide-slate-100"></tbody>
